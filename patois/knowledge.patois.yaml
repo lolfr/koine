@@ -1,0 +1,30 @@
+# patois/knowledge.patois.yaml — voix SELF : « ce que je viens de sauver dans la KB ».
+#
+# Carte de FRAÎCHEUR (invariant 6) : n’existe QUE s’il y a une fiche < 48 h. Le reste
+# du temps, silence — l’endpoint renvoie un tableau vide → items_from n’émet rien.
+# Aucune apparence ici : la voix `self` pilote glyphe/teinte, les tokens habillent.
+patois_version: 0.1.0
+object: knowledge
+label: "Connaissance"
+source: self
+portee: perso             # vue par surface (grammaire 0.6) : fiches KB du propriétaire
+pour: alice
+
+fetch:
+  data: http://knowledge-api:5030/api/entries?limit=3&sort=created_at&since_hours=48
+  auth_token: KNOWLEDGE_API_TOKEN     # NOM de secret → header X-API-Token (jamais la valeur ici)
+  ttl: 1800                           # 30 min de fraîcheur d’affichage (fade verre au-delà)
+
+cards:
+  - id: self.kb.recent
+    kind: list
+    title: "Nouveau dans la KB"
+    items_from: data.entries          # déroule les entrées ; VIDE → carte non émise
+    item:                             # gabarit par fiche (namespace {item.*})
+      id: "self.kb.{item.id}"
+      kind: message
+      title: "{item.title}"
+      detail: "{item.domains.0}"      # 1er domaine de la fiche ; absent → vide
+  # Pas d’action « Ouvrir » : la SPA KB ouvre les fiches au clic (openEntry), sans
+  # deep-link URL. Un url:.../entry/{uuid} tomberait sur l’accueil. Évolution future :
+  # mini hash-router SPA (#entry/<uuid>) → rétablir une action url:.

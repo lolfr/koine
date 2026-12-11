@@ -1,0 +1,182 @@
+# ============================================================
+# MLN — Design Tokens
+# Version: 0.2.0
+# Format: source de vérité en YAML, compilée vers CSS vars / Swift / etc.
+# Changelog 0.2.0 : `nav` sorti de `source` -> bloc `chrome` (nav n'est pas
+#                   une voix de contenu, c'est le châssis). Aligné sur
+#                   grammar_version 0.2.0 (4 sources, pas 5).
+# ============================================================
+#
+# 3 couches, comme une grammaire :
+#   1. primitive  -> la palette brute (les "mots")
+#   2. semantic   -> le sens (provenance, criticité)   <- les renderers utilisent CECI
+#   3. component  -> le vocabulaire d'une pièce d'UI (la carte glass)
+#
+# Règle : un composant ne référence QUE des tokens semantic.
+#         un token semantic ne référence QUE des primitifs.
+#         on ne saute jamais une couche, on ne hardcode jamais une couleur.
+#
+# Changer de thème (clair/sombre/pet) = réécrire SEULEMENT la couche 1
+# et le mapping mode. Les couches 2 et 3 ne bougent pas.
+
+meta:
+  name: Koine
+  short: MLN
+  version: 0.2.0
+
+# ------------------------------------------------------------
+# COUCHE 1 — PRIMITIVES
+# Aucune sémantique ici. Juste des teintes nommées par ce qu'elles SONT.
+# ------------------------------------------------------------
+primitive:
+  # neutres (gris froids très légèrement bleutés -> cohérent avec le verre)
+  neutral:
+    "0":   "#ffffff"
+    "50":  "#f5f7f9"
+    "100": "#e9edf1"
+    "200": "#d4dbe2"
+    "400": "#9aa6b2"
+    "600": "#5b6772"
+    "800": "#2a3138"
+    "900": "#171b20"
+    "950": "#0d0f12"
+
+  # 4 teintes de provenance — choisies pour rester distinguables même
+  # désaturées (Watch) et en glyphe monochrome.
+  cyan:   { base: "#1fb6c4", soft: "#7fd9e2" }   # infra
+  amber:  { base: "#e0992a", soft: "#f1c477" }   # self
+  iris:   { base: "#7c6cf0", soft: "#b3a8f7" }   # ai
+  slate:  { base: "#5e7aa6", soft: "#9db0cd" }   # external
+
+  # severity (canal orthogonal, accents ponctuels)
+  green:  "#2fae6a"
+  orange: "#e07a28"
+  red:    "#e0473f"
+
+# ------------------------------------------------------------
+# COUCHE 2 — SEMANTIC
+# Le pont entre "ce que l'info veut dire" et la couche 1.
+# Les valeurs sont des références (alias) vers les primitives,
+# résolues à la compilation. Ici on note la référence en clair.
+# ------------------------------------------------------------
+semantic:
+
+  # --- mode clair (défaut) ---
+  light:
+    bg:
+      base:    primitive.neutral.50      # fond de page
+      raised:  primitive.neutral.0       # surfaces opaques (fallback no-glass)
+    text:
+      primary:   primitive.neutral.900
+      secondary: primitive.neutral.600
+      muted:     primitive.neutral.400
+
+    # provenance : { accent = la couleur "qui parle",
+    #               tint = la teinte injectée dans le verre (faible alpha) }
+    # 4 voix de contenu, pas plus. cf. grammaire, invariant 5.
+    source:
+      infra:    { accent: primitive.cyan.base,  tint: primitive.cyan.base }
+      self:     { accent: primitive.amber.base, tint: primitive.amber.base }
+      ai:       { accent: primitive.iris.base,  tint: primitive.iris.base }
+      external: { accent: primitive.slate.base, tint: primitive.slate.base }
+
+    # chrome : le châssis (nav, barres). PAS une source de contenu.
+    # neutre par défaut ; l'onglet actif emprunte la teinte de SA source.
+    chrome:
+      nav: { accent: primitive.neutral.600, tint: primitive.neutral.200 }
+
+    severity:
+      info: { line: transparent,        dot: transparent }
+      ok:   { line: primitive.green,    dot: primitive.green }
+      warn: { line: primitive.orange,   dot: primitive.orange }
+      crit: { line: primitive.red,      dot: primitive.red }
+
+  # --- mode sombre ---
+  dark:
+    bg:
+      base:    primitive.neutral.950
+      raised:  primitive.neutral.900
+    text:
+      primary:   primitive.neutral.50
+      secondary: primitive.neutral.400
+      muted:     primitive.neutral.600
+    source:
+      infra:    { accent: primitive.cyan.soft,  tint: primitive.cyan.base }
+      self:     { accent: primitive.amber.soft, tint: primitive.amber.base }
+      ai:       { accent: primitive.iris.soft,  tint: primitive.iris.base }
+      external: { accent: primitive.slate.soft, tint: primitive.slate.base }
+    chrome:
+      nav: { accent: primitive.neutral.400, tint: primitive.neutral.800 }
+    severity:
+      info: { line: transparent,      dot: transparent }
+      ok:   { line: primitive.green,  dot: primitive.green }
+      warn: { line: primitive.orange, dot: primitive.orange }
+      crit: { line: primitive.red,    dot: primitive.red }
+
+# ------------------------------------------------------------
+# COUCHE 3 — COMPONENT : la carte "glass"
+# Le matériau liquid-glass, exprimé en variables.
+# Note : tout ce qui est "matériau" (blur, alpha, highlight) est ici,
+# donc on le dégrade par plateforme sans toucher au reste.
+# ------------------------------------------------------------
+component:
+  card:
+    radius:        "18px"
+    pad:           "14px 16px"
+    gap:           "10px"      # espace inter-cartes
+    # matériau glass (valeurs par défaut = web/desktop)
+    glass:
+      bg:          "rgba(255,255,255,0.55)"   # voile (light); dark surchargé plus bas
+      bg_dark:     "rgba(28,33,40,0.45)"
+      tint_alpha:  0.10        # combien la teinte de source colore le verre
+      blur:        "20px"
+      saturate:    "150%"
+      border_top:  "rgba(255,255,255,0.65)"   # specular highlight haut
+      shadow:      "0 6px 24px rgba(13,15,18,0.12)"
+    # liseré de severity (épaisseur du bord gauche)
+    line_width:    "3px"
+    # fraîcheur : une info périmée s'estompe au lieu de mentir
+    stale_opacity: 0.45
+
+  nav:
+    height:        "52px"
+    glass:
+      bg:          "rgba(255,255,255,0.70)"
+      bg_dark:     "rgba(20,24,28,0.70)"
+      blur:        "28px"
+
+# ------------------------------------------------------------
+# OVERRIDES PLATEFORME
+# Le même nœud d'info, rendu différemment. On ne change QUE le matériau.
+# ------------------------------------------------------------
+platform:
+  web:
+    # défaut, rien à surcharger
+    {}
+
+  ios:
+    # iOS 26 a Liquid Glass natif : on ne refait pas le blur en CSS,
+    # on mappe sur le matériau système.
+    note: "utiliser .glassEffect() ; tint de source = .tint(sourceAccent)"
+    component.card.glass.blur:     "system"
+    component.card.glass.border_top: "system"
+
+  watch:
+    # petit écran + coût GPU : le verre tombe, l'accent reste.
+    # source = pastille + glyphe en tête de ligne, pas de teinte de fond.
+    component.card.radius:          "10px"
+    component.card.pad:             "6px 8px"
+    component.card.glass.bg:        "opaque"   # = semantic.bg.raised
+    component.card.glass.blur:      "0px"
+    component.card.glass.tint_alpha: 0.0
+    component.card.glass.shadow:    "none"
+
+  pet:
+    # pas de surface visuelle : la "carte" devient lumière + son.
+    # source -> teinte de LED (réutilise semantic.source.*.accent)
+    # severity -> motif de clignotement
+    # le contenu textuel n'est pas rendu ; un earcon le résume (cf. Chitta)
+    render: led+earcon
+    led_hue_from:   semantic.source.accent
+    blink_from:     semantic.severity      # info=steady, warn=slow, crit=fast
+    earcon_from:    grammar.kind           # metric/status/message ont chacun leur son

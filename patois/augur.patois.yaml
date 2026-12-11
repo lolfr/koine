@@ -1,0 +1,31 @@
+# patois/augur.patois.yaml — voix AI : l'insight nocturne d'augur (L3 synthèse).
+#
+# Source = file:// (pattern backup-status) : le moteur d'insight n'écoute qu'en
+# local ; son run nocturne se termine par un export JSON, écrit dans un dossier
+# d'état monté en lecture seule ici en /srv/status.
+#
+# La carte n'affiche QUE la tendance (qualitative). Les preuves — chiffrées,
+# santé/médocs — restent en profondeur : « aucun chiffre sensible en vision
+# périphérique ». question_ouverte/n_preuves sont dans
+# le JSON pour une future surface profonde, pas ici.
+#
+# Fraîcheur (invariants 7-8) : le contenu change 1×/nuit → le clamp de nouveauté
+# du feed fige le ts au premier-vu ; ttl 12 h → la carte vit la journée et meurt
+# le soir. Un export qui date (run raté) meurt tout seul, sans mensonge.
+patois_version: 0.1.0
+object: augur
+label: "Augur"
+source: ai
+portee: prive             # vue par surface (grammaire 0.6) : tendance de santé dérivée : jamais sur un écran partagé sans N3
+pour: alice
+
+fetch:
+  data: file:///srv/status/augur-latest.json
+  ttl: 43200                          # 12 h : l'insight du matin, mort le soir
+
+cards:
+  - id: ai.augur.tendance
+    kind: message
+    title: "Augur · {data.model}"     # signé du moteur, convention model_label
+    detail: "{data.tendance}"
+    when: { data.lint_ok: true }      # synthèse qui rate le linter → silence

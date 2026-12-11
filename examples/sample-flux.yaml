@@ -1,0 +1,36 @@
+# Flux de démonstration — des nœuds (cards + nav_sections) à valider contre la
+# grammaire :  python app/validate.py examples/sample-flux.yaml --grammar spec/mln-card.grammar.yaml
+cards:
+  - id: infra.host_b.cpu
+    source: infra
+    kind: metric
+    severity: warn
+    title: Charge CPU host-b
+    value: 78
+    unit: "%"
+    detail: "Mosquitto + Authentik · load 2.1"
+    ts: "2026-06-18T14:32:00"
+    ttl: 30
+
+  - id: external.tv.sync          # ce qu'un patois Sync Box produirait
+    source: external
+    kind: action
+    title: TV sync
+    detail: "video · entrée HDMI 1 · intensité high"
+    actions:
+      - { label: "Couper",  intent: "mqtt:syncbox/power/off" }
+      - { label: "Musique", intent: "mqtt:syncbox/mode/music" }
+      - { label: "Détails", intent: "app:external" }
+    ts: "2026-06-18T21:00:00"
+
+  - id: self.note.reco
+    source: self
+    kind: message
+    title: Note
+    detail: "Relire le brouillon avant vendredi"
+    ts: "2026-06-18T09:10:00"
+
+nav_sections:
+  - { id: nav.home,     label: Accueil, source: null,     link: "app:home" }
+  - { id: nav.infra,    label: Infra,   source: infra,    link: "app:infra",    count: 1, alert: warn }
+  - { id: nav.external, label: Monde,   source: external, link: "app:external", count: 1 }

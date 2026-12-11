@@ -1,0 +1,53 @@
+# patois/backup.patois.yaml — alerte SAUVEGARDES (restic → station de backup)
+#
+# But : prévenir sur le hub quand un backup a FOIRÉ,
+# est EN PAUSE, ou est EN RETARD — et se taire totalement quand tout est à jour.
+#
+# Le moteur de patois ne calcule pas le temps : le « retard » (>26 h sans snapshot
+# frais), l'état « en pause » (timer désactivé) et « échec » sont décidés par un
+# DÉTECTEUR côté backup, qui écrit l'état ci-dessous. Le patois ne fait que le
+# refléter en une carte. Source injoignable / fichier absent → aucune carte (le bon
+# comportement AVANT la migration : rien à dire tant que le détecteur n'écrit pas).
+#
+# ── CONTRAT du fichier /srv/status/backup-status.json (écrit par le détecteur) ──
+#   { "generated": "<iso>",
+#     "has_problem": true|false,          # false OU fichier absent -> carte silencieuse
+#     "worst": "crit"|"warn",             # pire niveau parmi les problèmes (couleur de la carte)
+#     "summary": "1 échec · 1 en pause",  # résumé libre
+#     "problems": [                        # UNIQUEMENT les backups en souci (les sains n'y sont pas)
+#       { "host": "host-a", "status": "failed|paused|late",
+#         "label": "échec|en pause|en retard",   # texte affiché (FR, décidé par le détecteur)
+#         "detail": "dump SQL — il y a 8 h" } ] }
+#   Règles détecteur suggérées : failed -> worst crit ; paused/late -> worst warn ;
+#   late = pas de snapshot restic réussi < 26 h (daily). Un backup sain N'APPARAÎT PAS.
+#
+patois_version: 0.1.0
+object: backup
+label: "Sauvegardes restic"
+source: infra                     # voix : santé de l'infra (comme les conteneurs)
+portee: perso             # vue par surface (grammaire 0.6) : l'administrateur du parc
+pour: alice
+
+fetch:
+  state: file:///srv/status/backup-status.json   # écrit par le détecteur (volume RO), lu via urllib file://
+  ttl: 300                                        # relu souvent ; la fraîcheur réelle vient du détecteur
+
+cards:
+  # UNE carte, et seulement s'il y a un souci (invariant 6 : le défaut est le silence).
+  - id: backup.alert
+    kind: list
+    when: { state.has_problem: true }             # tout à jour -> pas de carte du tout
+    title: "Sauvegardes"
+    detail: "{state.summary}"
+    severity:                                     # la carte prend la couleur du pire cas
+      - when: { state.worst: crit }
+        level: crit
+      - when: { state.worst: warn }
+        level: warn
+    items_from: state.problems                    # une ligne par backup en souci
+    item:
+      id: "backup.{item.host}"
+      kind: status
+      title: "{item.host}"
+      value: "{item.label}"                       # « échec » / « en pause » / « en retard »
+      detail: "{item.detail}"

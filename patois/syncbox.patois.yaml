@@ -1,0 +1,35 @@
+# patois/syncbox.patois.yaml — PREMIER dialecte MLN : Philips Hue Play HDMI Sync Box 8K
+#
+# Un patois décrit, en déclaratif pur, comment un objet devient des Cards de la
+# grammaire : OÙ lire son état (fetch) et COMMENT le mapper (cards). Zéro code.
+# Le hub charge ce fichier, GET l'état live de la box (API locale mln-syncbox),
+# interpole, dérive severity/actions, et émet des Cards validées par la grammaire.
+# Ajouter un nouvel objet au hub = écrire un fichier comme celui-ci.
+patois_version: 0.1.0
+object: syncbox
+label: "Hue Sync Box"
+source: infra                     # voix : appareil/capteur de la maison (comme les Orbits)
+portee: public            # vue par surface (grammaire 0.6) : la lumière de la TV : quiconque est dans la pièce la pilote
+
+fetch:                            # le hub GET ça → expose les espaces state.* et device.*
+  state:  http://syncbox:5072/sync/state
+  device: http://syncbox:5072/sync/device
+  ttl: 60                         # fraîcheur (s) ; au-delà, la carte s'estompe côté verre
+
+cards:
+  - id: syncbox.tv
+    kind: action                  # surface de contrôle
+    title: "TV sync"
+    value: "{state.mode}"         # powersave / video / music / game / passthrough
+    detail: "entrée {state.hdmi_source_name} · luminosité {state.brightness} %"
+    actions:                      # `when` = égalité ; le bouton n'apparaît que si vrai
+      - { label: "Activer", intent: "mqtt:syncbox/power/on",  when: { state.sync_active: false } }
+      - { label: "Couper",  intent: "mqtt:syncbox/power/off", when: { state.sync_active: true } }
+      - { label: "Vidéo",   intent: "mqtt:syncbox/mode/video" }
+      - { label: "Musique", intent: "mqtt:syncbox/scene/music" }
+      - { label: "Jeu",     intent: "mqtt:syncbox/mode/game" }
+
+  # PAS de carte modèle/firmware : invariant 6 (PERTINENCE). Modèle, n° de série,
+  # version figée = bruit. Le firmware ne mériterait une carte QUE s'il était en
+  # retard / une MAJ requise — alors en `warn`/`crit`, avec le contexte (notes).
+  # device.* reste fetché (dispo pour une future règle de criticité), juste pas affiché.

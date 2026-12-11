@@ -1,0 +1,119 @@
+/* MLN hub — composants. Ne référence QUE des vars de tokens (mln-tokens.css).
+   La teinte du verre vient de --tint-<source> ; glyphe/texte/bord de --src-<source>.
+   Le liseré + la pastille viennent de la severity (canal orthogonal). */
+*{box-sizing:border-box;margin:0}
+html{font-synthesis:none;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+body{
+  background:var(--bg-base);color:var(--tx-1);min-height:100vh;padding:28px 22px 110px;
+  background-image:
+    radial-gradient(40vw 40vw at 12% 8%, color-mix(in srgb,var(--tint-infra) 22%,transparent), transparent 70%),
+    radial-gradient(36vw 36vw at 88% 22%, color-mix(in srgb,var(--tint-ai) 18%,transparent), transparent 70%),
+    radial-gradient(44vw 44vw at 70% 92%, color-mix(in srgb,var(--tint-self) 16%,transparent), transparent 72%);
+  background-attachment:fixed}
+.wrap{max-width:1320px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
+h1 small{color:var(--tx-3);font-weight:400;margin-left:8px;font-size:13px}
+.toggle{font:inherit;font-size:12.5px;color:var(--tx-2);cursor:pointer;background:var(--glass-bg);
+  backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+  border:1px solid var(--glass-hi);border-radius:999px;padding:7px 13px}
+.toggle:focus-visible{outline:2px solid var(--src-ai);outline-offset:2px}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start}
+.col h2{font-size:12.5px;font-weight:600;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:var(--card-gap)}
+.col.hide{display:none}
+.empty{color:var(--tx-3);font-size:12.5px}
+
+/* ---- la carte glass ---- */
+.card{position:relative;border-radius:var(--card-radius);padding:var(--card-pad);
+  background:
+    linear-gradient(color-mix(in srgb,var(--tint) calc(var(--glass-tint-alpha)*100%),transparent),
+                    color-mix(in srgb,var(--tint) calc(var(--glass-tint-alpha)*60%),transparent)),
+    var(--glass-bg);
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:1px solid var(--card-edge, var(--glass-hi));
+  box-shadow:var(--glass-shadow), inset 0 1px 0 var(--card-edge, var(--glass-hi));
+  transition:transform .18s ease, box-shadow .18s ease, opacity .25s ease}
+.card:hover{transform:translateY(-1px)}
+.card[data-sev=ok]  {box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--green), inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-sev=warn]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--orange),inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-sev=crit]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--red),   inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-stale="1"]{opacity:var(--stale-op)}
+
+.chead{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.glyph{flex:none;width:16px;height:16px;color:var(--src)}
+.ctitle{font-size:12px;font-weight:600;color:var(--tx-2);letter-spacing:.01em}
+.staletag{margin-left:6px;font-size:10px;color:var(--tx-3);border:1px solid var(--glass-hi);border-radius:6px;padding:0 5px}
+.dot{margin-left:auto;width:7px;height:7px;border-radius:50%}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--orange)}.dot.crit{background:var(--red)}
+.cval{font-size:23px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.cval .unit{font-size:14px;font-weight:500;color:var(--tx-2);margin-left:2px}
+.cdetail{font-size:12.5px;color:var(--tx-2);line-height:1.45;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{font-size:11px;color:var(--tx-3);margin-top:7px}
+.sub{display:block;font-size:12px;color:var(--tx-2);padding:7px 0 0}
+.subhead{display:flex;align-items:center;gap:7px}
+.subhead .sdot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--tx-3)}
+.subhead .sdot.ok{background:var(--green)}.subhead .sdot.warn{background:var(--orange)}.subhead .sdot.crit{background:var(--red)}
+.subhead .sval{margin-left:auto;color:var(--tx-3)}
+
+.acts{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+.btn{font:inherit;font-size:12px;font-weight:500;cursor:pointer;padding:6px 12px;border-radius:10px;
+  border:1px solid var(--glass-hi);background:color-mix(in srgb,var(--src) 14%,transparent);color:var(--tx-1)}
+.btn.ghost{background:transparent;color:var(--tx-2)}
+a.btn{display:inline-block;text-decoration:none}   /* intent url: rendu en lien (hub.js) */
+.btn[disabled]{opacity:.4;cursor:not-allowed}        /* cap: grisé tant que Jarvis n'existe pas */
+.btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+
+/* ---- barre nav, verre flottant ---- */
+nav.bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;
+  border-radius:999px;background:var(--nav-bg);backdrop-filter:blur(var(--nav-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--nav-blur)) saturate(160%);border:1px solid var(--glass-hi);
+  box-shadow:var(--glass-shadow);max-width:calc(100vw - 28px);overflow-x:auto}
+.tab{position:relative;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+  border:none;background:transparent;cursor:pointer;color:var(--tx-2);font:inherit;font-size:12.5px;
+  text-decoration:none;white-space:nowrap}
+.tab .ic{width:16px;height:16px;flex:none;color:currentColor}
+.tab:hover{color:var(--tx-1)}
+.tab[aria-current=page]{color:var(--src);background:color-mix(in srgb,var(--src) 15%,transparent);font-weight:600}
+/* point de fraîcheur (variante C) : signal discret, jamais un nombre.
+   couleur par priorité — crit > warn > new(teinte source). aucune animation. */
+.tab[data-dot]::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:5px;height:5px;border-radius:50%;background:var(--src)}
+.tab[data-dot=warn]::after{background:var(--orange)}
+.tab[data-dot=crit]::after{background:var(--red)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+/* ---- carte « Discuter avec Jarvis » (couche ambiante voix ai) ---- */
+.chat-card .chat{display:flex;flex-direction:column;gap:9px;margin-top:10px;max-height:320px;overflow-y:auto}
+.chat-card .bubble{max-width:84%;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:14px}
+.chat-card .bubble.j{align-self:flex-start;background:color-mix(in srgb,var(--tint-ai) 16%,transparent);
+  border:1px solid var(--glass-hi);border-bottom-left-radius:5px;color:var(--tx-1)}
+.chat-card .bubble.me{align-self:flex-end;background:color-mix(in srgb,var(--src-ai) 22%,transparent);
+  border:1px solid color-mix(in srgb,var(--src-ai) 35%,transparent);border-bottom-right-radius:5px;color:var(--tx-1)}
+.chat-card .typing{align-self:flex-start;display:flex;gap:4px;padding:10px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--tint-ai) 12%,transparent);border:1px solid var(--glass-hi)}
+.chat-card .typing span{width:6px;height:6px;border-radius:50%;background:var(--src-ai);opacity:.6;animation:blink 1.2s infinite}
+.chat-card .typing span:nth-child(2){animation-delay:.2s}
+.chat-card .typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:.9}}
+.chat-card .composer{display:flex;gap:8px;align-items:center;margin-top:12px;
+  border-top:1px solid color-mix(in srgb,var(--glass-hi) 70%,transparent);padding-top:11px}
+.chat-card .composer input{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--tx-1);padding:9px 13px;border-radius:999px;
+  border:1px solid var(--glass-hi);background:var(--glass-bg);outline:none}
+.chat-card .composer input::placeholder{color:var(--tx-3)}
+.chat-card .composer input:focus{border-color:color-mix(in srgb,var(--src-ai) 55%,transparent)}
+.chat-card .send{flex:none;width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--src-ai);color:#fff;display:grid;place-items:center}
+.chat-card .send svg{width:16px;height:16px}
+@media(prefers-reduced-motion:reduce){.chat-card .typing span{animation:none}}
+
+/* ---- carte Colis : transporteur (gras) + nom + statut ---- */
+.p-carrier{flex:none;font-weight:700;color:var(--tx-1)}
+.p-name{flex:1;min-width:0;color:var(--tx-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-status{margin-left:auto;color:var(--tx-3);white-space:nowrap}
+.p-status.warn{color:var(--orange)}
+.subhead:has(.p-carrier){gap:8px}
+html[data-theme="dark"]{--card-edge:rgba(255,255,255,0.06)}   /* liseré quasi effacé → la card flotte sur son ombre (light inchangé) */

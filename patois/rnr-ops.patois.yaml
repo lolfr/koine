@@ -1,0 +1,32 @@
+# patois/rnr-ops.patois.yaml — voix INFRA : santé opérationnelle du parc (R&R Ops).
+#
+# Source scalaire : R&R agrège dans /api/state → bloc `ops` (ajouté 2026-06-25). Le moteur patois
+# ne sait pas itérer des tableaux ; R&R dérive, le hub habille (invariant 1).
+# SILENCE quand tout va bien (invariant 6) : la carte n'apparaît QUE si ops.degraded == true
+# (via le `when` au niveau carte). `worst` (ok|warn|crit), dérivé par R&R, pilote la severity.
+# Réseau : le hub joint mln-rnr:5051 via le réseau partagé `mln-sec`.
+patois_version: 0.1.0
+object: rnr-ops
+label: "R&R Ops"
+source: infra
+portee: perso             # vue par surface (grammaire 0.6) : l'administrateur du parc
+pour: alice
+
+fetch:
+  state: http://mln-rnr:5051/api/state
+  ttl: 60
+
+cards:
+  - id: infra.rnr.services
+    kind: status
+    when: { state.ops.degraded: true }     # silence si le parc est nominal (invariant 6)
+    title: "Santé services"
+    value: "{state.ops.healthy}/{state.ops.services_total} OK"
+    detail: "{state.ops.avaries} avarie(s) · {state.ops.hosts_present}/{state.ops.hosts_total} hôtes présents"
+    severity:                              # `worst` dérivé par R&R ; 1er match gagne
+      - when: { state.ops.worst: crit }
+        level: crit
+      - when: { state.ops.worst: warn }
+        level: warn
+    actions:
+      - { label: "Ouvrir R&R", intent: "url:https://ops.example.internal" }

@@ -1,0 +1,57 @@
+# patois/projets.patois.yaml — voix SELF : « presque finis » et « en torpeur ».
+#
+# Source = un routeur de tâches local (pas d'auth, API du LAN) qui consolide des
+# fiches de travail en PROJETS (regroupés par un LLM local) et mesure leur
+# AVANCEMENT (faits ÷ faits + restants + choix ; items lus par le LLM, comptés en
+# code). Deux cartes de trois, pour décider : relancer ou mettre en pause.
+#   - « Presque finis » : avancement d'abord, la chaleur départage ;
+#   - « En torpeur » : projets déclarés en cours, sans contact depuis ≥ 5 j,
+#     beaucoup de restants / de choix.
+# Liste VIDE → carte non émise (invariant 6, le défaut est le silence).
+# Quota de la voix self = 3 cartes : ces deux-ci + « Nouveau dans la KB » le
+# remplissent exactement.
+#
+# ACCESSIBILITÉ (lisible par un daltonien) : l'indice n'est PAS porté par une
+# teinte. Le routeur fabrique une jauge textuelle « ▮▮▮▮▮▮▯▯▯▯ 7.2/10 » — c'est la
+# longueur pleine qui informe, et le chiffre qui tranche ; « ≈ » devant =
+# estimation. La grammaire patois n'a de severity qu'au niveau CARTE, pas par
+# item. Les libellés (« 51 j sans contact », « 16 à faire · 4 choix ») sont formés
+# par le routeur : le patois n'interpole que des champs.
+patois_version: 0.1.0
+object: projets
+label: "Chantiers"
+source: self
+portee: perso             # vue par surface (grammaire 0.6) : chantiers du propriétaire
+pour: alice
+
+fetch:
+  data: http://tasks-router:5005/api/projects/wip
+  # ttl 12 h, même raison que la carte augur : le clamp de NOUVEAUTÉ du flux
+  # (invariant 8) fige le `ts` au premier-vu tant que le CONTENU ne change pas.
+  # Or la sélection peut rester identique des heures. Avec ttl 1 h la carte
+  # mourait au bout d'une heure de classement stable, alors même qu'elle était
+  # juste. Le ttl doit couvrir la CADENCE du contenu, pas celle du fetch.
+  ttl: 43200
+
+cards:
+  - id: self.projets.fin
+    kind: list
+    title: "Presque finis"
+    items_from: data.fin              # 3 au plus ; VIDE → carte non émise
+    item:
+      id: "self.projets.{item.key}"
+      kind: status
+      title: "{item.name}"
+      value: "{item.jauge}"           # « ▮▮▮▮▮▮▮▮▯▯ 8.0/10 » — jamais la teinte seule
+      detail: "{item.detail_fin}"
+
+  - id: self.projets.torpeur
+    kind: list
+    title: "En torpeur"
+    items_from: data.torpeur
+    item:
+      id: "self.projets.{item.key}"
+      kind: status
+      title: "{item.name}"
+      value: "{item.age_libelle}"     # « 51 j sans contact »
+      detail: "{item.detail_torpeur}" # « 16 à faire · 4 choix »

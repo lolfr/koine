@@ -1,0 +1,368 @@
+# ============================================================
+# MLN — Grammaire d'affichage
+# grammar_version: 0.4.0
+# ============================================================
+#
+# CE QU'EST CE FICHIER
+# Le contrat sémantique de tout ce qui s'affiche dans MLN. Une seule
+# source de vérité : la provenance, la forme et la criticité d'une info.
+# Jamais son apparence.
+#
+# L'ANALOGIE
+# C'est la *grammaire* d'une langue, pas sa *prononciation*. Ici on dit
+# qu'un mot est un nom au pluriel et urgent ; comment on le prononce
+# (couleur, blur, LED, earcon) est décidé ailleurs, par les tokens + le
+# renderer. Même phrase, plusieurs instruments.
+#
+# LES 8 INVARIANTS (le contrat au sens fort)
+#   1. Un nœud déclare du SENS, jamais de l'apparence.
+#      Interdits : couleur, pixel, police, nom de plateforme.
+#   2. Le glyphe et la teinte dérivent de `source`. Jamais déclarés.
+#      (sinon la reconnaissance immédiate d'une source s'effondre)
+#   3. Aucun état dérivé n'est stocké. `stale` se calcule de ts+ttl.
+#   4. `actions[].intent` est une INTENTION nommée, pas une exécution.
+#      Le renderer (ou Jarvis) la résout en action réelle.
+#   5. Il y a 4 sources de contenu. La nav les range, elle n'en est pas une.
+#   6. Une carte n'existe que si elle a une PRISE sur le fonctionnement de la
+#      maison. Le défaut est le silence. Les invariants (n° de série, modèle,
+#      version figée du firmware/de l'app) ne s'affichent jamais ; un fait muet
+#      ne devient carte qu'en basculant en CRITICITÉ (firmware en retard, MAJ
+#      requise, faille), à la sévérité due et avec son contexte. (cf. PERTINENCE)
+#   7. Une carte est de l'INSTANT, pas du retained. Elle a une durée de vie ;
+#      passée sa fenêtre, elle MEURT dans le flux (elle ne s'y estompe pas).
+#      La fenêtre se règle sur la nature de l'info, pas sur une constante :
+#      un événement (erreur, passage de bus) vieillit en minutes/heures ; un
+#      ÉTAT qui persiste (backup en retard, .md négligé depuis 5 j) reste
+#      vivant tant que la condition tient, parce que son producteur le
+#      ré-affirme à chaque évaluation. (cf. FEED)
+#   8. Une carte porte du NOUVEAU. `ts` est l'instant du CHANGEMENT, jamais
+#      celui de la lecture : ré-émettre un fait inchangé ne le rajeunit pas.
+#      Rien de nouveau n'est pas une information — c'est du bruit qui vieillit
+#      et meurt (invariant 7). Seuls warn/crit échappent au couperet : un
+#      problème qui persiste est une prise, pas une redite. (cf. FEED)
+
+meta:
+  name: Koine
+  short: MLN
+  grammar_version: 0.6.0
+  # 0.6.0 : PORTÉE (14/11/2026, cadrage multi-utilisateur) — champs `portee`
+  #         (public|perso|prive) et `pour` (une personne du registre `mln-registre
+  #         sujets`). Ce n'est pas de l'apparence : c'est QUI a le droit de lire.
+  #         Une surface partagée (iPad du salon) ne reçoit que ce que le niveau de
+  #         qui la regarde autorise, filtré par le hub (/api/vue/<surface>). Carte
+  #         sans portée = jamais montrée sur une surface (fail-closed) ; le flux du
+  #         hub (/api/feed) n'est pas filtré.
+  # 0.5.0 : invariants 7 (INSTANT — une carte a une durée de vie, le flux ne
+  #         retient pas) et 8 (NOUVEAUTÉ — ts = instant du changement, une
+  #         redite ne rajeunit rien). Les voix gagnent leur nom d'usage
+  #         (moi/monde/infra/Chi'tta). Champ `resident` (carte résidente,
+  #         exempte du couperet et du cap). Scheme d'intent `qr:` (répondre à
+  #         une question du rail lifeos_question depuis une carte, avec cycle
+  #         d'ack sent→ok/failed/timeout). Section FEED : l'édition du flux
+  #         (mortalité, nouveauté, cap 6, tri, résidentes).
+  # 0.4.0 : invariant 6 (PERTINENCE) — une carte n'existe que si elle a une
+  #         prise sur le fonctionnement de la maison ; invariants jamais
+  #         affichés, fait muet -> carte seulement en criticité.
+  # 0.3.0 : vocab.intent passe de map<str,str> à objets (transport, target,
+  #         reply). Grave mqtt:->Mosquitto mln-network/fire-and-forget,
+  #         cap:->Jarvis/REST/req-resp. validate.py en dérive les schemes.
+  timezone: Europe/Paris      # tous les ts sont en heure locale
+
+# ============================================================
+# VOCAB — le dictionnaire central.
+# Ces enums SONT le langage. Tout le reste s'y réfère.
+# ============================================================
+vocab:
+
+  # --- les 4 voix de contenu ---
+  # Les ids restent techniques (stables, câblés dans patois/adaptateurs) ;
+  # chaque voix porte son NOM D'USAGE — le mot du propriétaire, celui des surfaces.
+  source:
+    infra:    "« infra » — ce que dit l'infra (serveurs, services, capteurs)"
+    self:     "« moi » — ce qui vient de toi (santé, activité, notes, saisies)"
+    ai:       "« Chi'tta » — ce que produit l'IA (insights, récaps, suggestions, chat)"
+    external: "« monde » — ce qui vient du dehors (bus, colis, météo, courrier)"
+  # note : pas de `nav` ici. cf. invariant 5.
+
+  # --- la forme du contenu : oriente le composant choisi par le renderer ---
+  kind:
+    metric:  "une valeur mesurée + unité (jauge, %, °C)"
+    status:  "un état nommé (présent/absent, up/down, en livraison)"
+    message: "du texte (note, suggestion, résumé)"
+    action:  "un déclencheur (un ou plusieurs `actions`)"
+    list:    "un agrégat : porte `items` (sous-nœuds)"
+
+  # --- la criticité : canal orthogonal à la source. pilote liseré + pastille ---
+  severity:
+    info: "défaut. aucun accent ajouté"
+    ok:   "confirmé / nominal (vert)"
+    warn: "à surveiller (orange)"
+    crit: "bloquant / urgent (rouge)"
+
+  # --- la portée : QUI a le droit de lire (canal orthogonal à source et severity) ---
+  # niveau = ce qu'une surface sait de qui la regarde (juge Argos, ou repli déclaré)
+  portee:
+    public: "niveau 1 — quelqu'un est là. heure, météo, état de la maison"
+    perso:  "niveau 2 — `pour` est reconnu. son agenda, ses colis, son prochain départ"
+    prive:  "niveau 3 — `pour` est seul, vivant, son téléphone proche. messages, tâches, santé"
+
+  # --- le namespace des intentions d'action (liste ouverte) ---
+  # forme : "<scheme>:<cible>"  (sauf `bare: true`, qui s'écrit sans cible).
+  # le renderer/Jarvis résout selon `transport`. `reply` dit si la carte
+  # attend un retour qui la met à jour.
+  intent:
+    mqtt:
+      desc:      "commande directe, fire-and-forget"
+      transport: "MQTT publish"
+      target:    "Mosquitto de mln-network"   # PAS le bus lifeos:1885 :
+                                               # le journal de vie ne reçoit pas d'ordres.
+      reply:     none                          # on ne attend rien en retour
+      example:   "mqtt:scene/salon/on"
+    cap:
+      desc:      "capability arbitrée par Jarvis"
+      transport: "REST"                        # requête/réponse, pas MQTT
+      target:    "Jarvis"
+      reply:     req-resp                      # le retour (ok/échec) met la carte à jour
+      example:   "cap:presence.recheck"
+      note:      "câblé (2026-06-29) : le hub relaie cap:<chemin> en POST authentifié
+                  vers Jarvis REST ; au succès le renderer re-fetch et la carte se met à jour."
+    qr:
+      desc:      "répondre à une question du rail lifeos_question (cf. notif machine à laver)"
+      transport: "REST"                        # POST lifeos-ingest /api/ack
+      target:    "lifeos-ingest"               # {question_atom_id, answer, channel: hub}
+      reply:     req-resp                      # le retour fait vivre le cycle d'ack
+      example:   "qr:<question_atom_id>/<answer>"
+      note:      "cycle d'ack SÉMANTIQUE (l'apparence vit dans les tokens/renderer) :
+                    idle -> sent (réponse partie, accusé local)
+                         -> ok | failed | timeout (accusé du service, PERSISTANT
+                            jusqu'à la mort de la carte — invariant 7).
+                  timeout (pas de retour) se montre comme sent : on ne promet
+                  rien qu'on n'a pas vu revenir (acks véridiques)."
+    app:
+      desc:      "navigation interne"
+      transport: "route app"
+      reply:     none
+      example:   "app:infra"
+    url:
+      desc:      "lien externe"
+      transport: "navigateur"
+      reply:     none
+      example:   "url:https://…"
+    dismiss:
+      desc:      "action UI locale : masquer le nœud"
+      transport: "local"
+      reply:     none
+      bare:      true                          # s'écrit "dismiss", sans cible
+
+# ============================================================
+# TYPE 1 — Card : une unité de contenu.
+# ============================================================
+card:
+
+  schema:
+    id:         str        # stable, pour diff/refresh. convention : source.entité.métrique
+    source:     enum       # infra | self | ai | external          [requis]
+    kind:       enum       # metric | status | message | action | list  [requis]
+    severity:   enum       # info | ok | warn | crit   (défaut: info)
+    title:      str        # libellé court, mot de l'utilisateur (jamais du système)
+    value:      any        # metric/status. nombre, string ou bool   (optionnel)
+    unit:       str        # "%", "°C", "min", "ms"…                 (optionnel)
+    detail:     str        # ligne secondaire                        (optionnel)
+    ts:         datetime   # quand l'info a été PRODUITE (local)     (optionnel)
+    ttl:        int        # secondes de validité. au-delà -> stale  (optionnel)
+    confidence: float      # 0..1. surtout `ai`. ignorable au rendu  (optionnel)
+    actions:    list       # [{ label: str, intent: str }]           (optionnel)
+    items:      list       # kind=list seulement : [Card, …]         (optionnel)
+    resident:   bool       # carte RÉSIDENTE du flux : toujours là, exempte
+                           # du couperet (invariant 7) et du cap (cf. FEED).
+                           # rare et délibéré. défaut : false.
+    portee:     enum       # public | perso | prive  (v0.6.0)         (optionnel)
+                           # absente = privée sans propriétaire : jamais
+                           # montrée sur une surface partagée.
+    pour:       str        # id du registre des personnes ; requis si
+                           # perso/prive. les items héritent de leur carte.
+
+  rules:
+    - "source et kind sont requis. severity absente = info."
+    - "title est obligatoire ; tout le reste est optionnel selon kind."
+    - "metric/status portent value (+ unit) ; message porte detail ; action porte actions."
+    - "stale n'est PAS un champ : c'est now > ts+ttl, calculé au rendu."
+    - "le glyphe/teinte ne sont jamais ici : ils viennent de source (invariant 2)."
+    - "CONCISION : une carte tient en 3-4 lignes rendues (titre · value/detail ·
+       detail · actions). detail = UNE ligne ; une list montre 3 items max dans
+       le flux. Le renderer clippe, il ne scrolle pas. Plus long = une page,
+       pas une carte."
+    - "ts = l'instant du CHANGEMENT (invariant 8), jamais celui du fetch. Un
+       producteur qui relit la même valeur ré-émet le MÊME ts."
+    - "ttl se règle sur la nature de l'info : événement -> la fenêtre où agir
+       (minutes/heures) ; état ré-affirmé -> l'intervalle de ré-évaluation.
+       Passé ts+ttl, le flux enterre la carte (invariant 7)."
+    - "resident: true = un pilier du flux (chat, météo). S'ajoute avec la même
+       parcimonie qu'une nouvelle voix : le flux vit d'être presque vide."
+
+  examples:
+
+    - id: infra.host_b.cpu
+      source: infra
+      kind: metric
+      severity: warn          # > seuil -> liseré orange ; le verre reste cyan
+      title: Charge CPU host-b
+      value: 78
+      unit: "%"
+      detail: "Mosquitto + Authentik · load 2.1"
+      ts: "2026-06-18T14:32:00"
+      ttl: 30
+
+    - id: infra.orbits.salon
+      source: infra
+      kind: status
+      severity: ok
+      title: Capteurs Orbits
+      value: "Salon occupé"
+      detail: "4 ESP32 · 0% perte UDP"
+      ts: "2026-06-18T14:31:00"
+      ttl: 60
+
+    - id: self.note.tea
+      source: self
+      kind: message
+      title: Note
+      detail: "Relire le brouillon avant vendredi"
+      ts: "2026-06-18T09:10:00"
+
+    - id: ai.chitta.suggest
+      source: ai
+      kind: action
+      title: Suggestion
+      detail: "Tu rentres : lancer la zone salon ?"
+      confidence: 0.82
+      actions:
+        - { label: "Lancer",  intent: "mqtt:scene/salon/on" }
+        - { label: "Ignorer", intent: "dismiss" }
+      ts: "2026-06-18T18:40:00"
+
+    - id: external.bus.next
+      source: external
+      kind: status
+      title: Prochain bus
+      value: "L1 → centre"
+      detail: "dans 6 min · arrêt Gare"
+      ts: "2026-06-18T18:39:00"
+      ttl: 120                # périmé après 2 min -> estompé (calculé)
+
+    - id: external.parcel.kbd
+      source: external
+      kind: status
+      severity: ok
+      title: Colis · clavier
+      value: "En livraison"
+      detail: "passage estimé demain matin"
+      ts: "2026-06-18T17:00:00"
+
+    # exemple kind=list : un agrégat de sous-nœuds
+    - id: infra.services.down
+      source: infra
+      kind: list
+      severity: crit
+      title: Services en échec
+      items:
+        - { id: infra.svc.npm,  source: infra, kind: status, severity: crit,
+            title: "nginx-proxy-manager", value: "arrêté" }
+        - { id: infra.svc.borg, source: infra, kind: status, severity: warn,
+            title: "borg-backup", value: "en retard 2h" }
+
+# ============================================================
+# TYPE 2 — NavSection : un onglet de navigation.
+# Ce n'est pas une Card. Elle RÉFÉRENCE une source pour teinter
+# son état actif ; elle ne porte pas de contenu.
+# ============================================================
+nav_section:
+
+  schema:
+    id:     str        # "nav.infra"
+    label:  str        # "Infra" — mot de l'utilisateur
+    source: enum       # infra|self|ai|external|null. null = neutre (Accueil)
+    link:   str        # route interne, ex "app:infra"
+    count:  int        # nb de nouveautés -> chiffre du badge       (optionnel)
+    alert:  enum       # severity max de la section : ok|warn|crit   (optionnel)
+
+  rules:
+    - "source pilote la teinte de l'onglet actif. null -> neutre."
+    - "signal : un POINT discret coloré (jamais un nombre — anti-anxiogène). couleur par
+       priorité crit > warn > 'new'(teinte source). 'new' = contenu plus récent que la
+       dernière visite (suivi front). `count` reste dérivé mais n'est plus AFFICHÉ."
+    - "count et alert sont DÉRIVÉS des cartes de la section, jamais saisis à la main."
+
+  examples:
+    - { id: nav.home,     label: Accueil, source: null,     link: "app:home" }
+    - { id: nav.infra,    label: Infra,   source: infra,    link: "app:infra",    count: 2, alert: warn }
+    - { id: nav.self,     label: Moi,     source: self,     link: "app:self",     count: 3 }
+    - { id: nav.ai,       label: "Chi'tta", source: ai,     link: "app:ai",       count: 1 }
+    - { id: nav.external, label: Monde,   source: external, link: "app:external", count: 1, alert: crit }
+
+# ============================================================
+# PERTINENCE — ce qui MÉRITE une carte (le hub se contraint lui-même)
+# ============================================================
+# Une carte coûte de l'attention. Le défaut est donc le SILENCE : une donnée
+# ne s'affiche que si elle a une PRISE sur le fonctionnement de la maison —
+# soit on agit dessus, soit son changement d'état change quelque chose à la
+# vie sur place. Le hub est éditorial : il choisit, il ne déverse pas.
+#
+#   - INVARIANTS -> jamais. N° de série, modèle, version figée du firmware ou
+#     de l'app, capacités fixes : faits statiques, pas des prises. Du bruit.
+#   - Fait d'ordinaire MUET (version firmware/app) -> carte UNIQUEMENT quand il
+#     bascule en CRITICITÉ : firmware en retard, mise à jour requise, faille.
+#     On l'affiche alors à la sévérité due (warn/crit) et AVEC son contexte
+#     (notes de version, raison) si on l'a — jamais le numéro nu.
+#   - État opérationnel VIVANT (mode TV sync, prochain bus, pièce occupée) ->
+#     mérite sa carte même en `info` : c'est une prise quotidienne.
+#
+# Test pratique pour un patois/adaptateur : si retirer la carte ne change rien
+# à une décision ou à une action de la journée, elle n'a pas lieu d'être.
+#
+# ============================================================
+# HIÉRARCHIE D'AFFICHAGE
+# La grammaire fixe le SENS de l'ordre ; la mise en page reste libre
+# (colonnes par source, ou flux trié). Un renderer respecte l'intention,
+# pas une disposition imposée.
+# ============================================================
+hierarchy:
+  source_order: [infra, self, ai, external]   # priorité de lecture par défaut
+  within_source:
+    sort: [severity_desc, ts_desc]            # crit d'abord, puis le plus récent
+
+# ============================================================
+# FEED — l'édition du flux (invariants 7 et 8 rendus exécutables)
+# ============================================================
+# Le flux est la surface VERTICALE du quotidien : quelques cartes, de
+# l'instant, éditées. /api/cards reste le flux brut (inspection) ;
+# /api/feed est le flux ÉDITÉ que rendent les surfaces (board, verre,
+# watch, pet). L'éditeur, c'est le hub — un renderer ne trie ni ne coupe.
+feed:
+  max_cards: 6           # 5-6 cartes en vertical, résidentes COMPRISES.
+                         # au-delà : couperet éditorial, silence (invariant 6).
+  admission:             # ce qui entre dans le flux, dans l'ordre :
+    - "mortalité : now > ts+ttl -> la carte est morte, elle n'entre pas.
+       (une résidente ne meurt pas ; elle peut se montrer stale.)"
+    - "nouveauté : contenu inchangé -> ts clampé au premier vu (invariant 8).
+       le clamp ne s'applique qu'à info/ok ; warn/crit vivent tant que la
+       condition tient (un problème qui dure est une prise, pas une redite)."
+    - "tri : severity desc, puis ts desc (la hiérarchie, à plat)."
+    - "cap : résidentes d'abord, puis les mieux classées jusqu'à max_cards."
+    - "concision : une list entre avec 3 items max (les plus graves/récents)."
+  residents:             # les piliers. rares, délibérés, exemptés du couperet.
+    - "chat (surface de conversation Chi'tta — un élément d'UI, pas une Card)"
+    - "external.weather (la météo, resident: true)"
+  # candidats résidents discutés, à trancher un par un (jamais par défaut) :
+  #   - « présent » : la synthèse du moment (state/now, 3 niveaux) — voix ai
+  #   - « prochain jalon » : le prochain RDV/échéance du jour — voix self,
+  #     semi-résident (silence si journée vide, invariant 6)
+  #   - le mandala santé (portrait ambiant) : RETIRÉ le 14/11/2026, décision Laurent
+
+# ============================================================
+# HORS-PÉRIMÈTRE (pour cadrer : ce que la grammaire ne fait PAS)
+# - pas de couleur / dimension / police  -> tokens
+# - pas de disposition imposée            -> renderer
+# - pas d'exécution d'action              -> renderer / Jarvis (via intent)
+# - pas d'état de session (lu/non lu)     -> dérivé côté app, pas stocké ici
+# ============================================================

@@ -1,0 +1,18 @@
+# patois/llm_local.patois.yaml — voix INFRA : compteur fun des tokens LLM locaux.
+# Total à vie ollama+mlx (endpoint public lifeOS-notes). Juste deux chiffres.
+patois_version: 0.1.0
+object: llm_local
+label: "LLM locaux"
+source: infra
+portee: public            # vue par surface (grammaire 0.6) : deux compteurs, rien de personnel
+
+fetch:
+  data: http://notes-api:5058/api/llm/local_totals     # public, pas d'auth
+  ttl: 3600
+
+cards:
+  - id: infra.llm.local
+    kind: status
+    title: "LLM locaux"
+    value: "↓ {data.tokens_in_h} · ↑ {data.tokens_out_h}"
+    detail: "tokens cumulés (ollama + mlx)"

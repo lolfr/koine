@@ -1,0 +1,281 @@
+<!DOCTYPE html><html lang=fr data-theme=light><head>
+<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Koiné · static demo</title>
+<style>/* MLN tokens — compilé depuis spec/mln-tokens.yaml (v0.2.0). NE PAS éditer à la main. */
+:root{
+  /* couche 1 — primitives (la palette brute) */
+  --n0:#ffffff;
+  --n50:#f5f7f9;
+  --n100:#e9edf1;
+  --n200:#d4dbe2;
+  --n400:#9aa6b2;
+  --n600:#5b6772;
+  --n800:#2a3138;
+  --n900:#171b20;
+  --n950:#0d0f12;
+  --cyan:#1fb6c4; --cyan-soft:#7fd9e2;
+  --amber:#e0992a; --amber-soft:#f1c477;
+  --iris:#7c6cf0; --iris-soft:#b3a8f7;
+  --slate:#5e7aa6; --slate-soft:#9db0cd;
+  --green:#2fae6a;
+  --orange:#e07a28;
+  --red:#e0473f;
+  /* couche 3 — component (matériau, défaut web) */
+  --card-radius:18px; --card-pad:14px 16px; --card-gap:10px;
+  --glass-tint-alpha:0.1; --glass-blur:20px; --glass-sat:150%;
+  --glass-hi:rgba(255,255,255,0.65); --glass-shadow:0 6px 24px rgba(13,15,18,0.12);
+  --line-w:3px; --stale-op:0.45;
+  --nav-h:52px; --nav-blur:28px;
+}
+html[data-theme="light"]{
+  /* couche 2 — semantic */
+  --bg-base:#f5f7f9; --bg-raised:#ffffff;
+  --tx-1:#171b20; --tx-2:#5b6772; --tx-3:#9aa6b2;
+  --src-infra:#1fb6c4; --tint-infra:#1fb6c4;
+  --src-self:#e0992a; --tint-self:#e0992a;
+  --src-ai:#7c6cf0; --tint-ai:#7c6cf0;
+  --src-external:#5e7aa6; --tint-external:#5e7aa6;
+  --src-nav:#5b6772;
+  --glass-bg:rgba(255,255,255,0.55); --nav-bg:rgba(255,255,255,0.70);
+}
+html[data-theme="dark"]{
+  /* couche 2 — semantic */
+  --bg-base:#0d0f12; --bg-raised:#171b20;
+  --tx-1:#f5f7f9; --tx-2:#9aa6b2; --tx-3:#5b6772;
+  --src-infra:#7fd9e2; --tint-infra:#1fb6c4;
+  --src-self:#f1c477; --tint-self:#e0992a;
+  --src-ai:#b3a8f7; --tint-ai:#7c6cf0;
+  --src-external:#9db0cd; --tint-external:#5e7aa6;
+  --src-nav:#9aa6b2;
+  --glass-bg:rgba(28,33,40,0.45); --nav-bg:rgba(20,24,28,0.70);
+}
+
+/* MLN hub — composants. Ne référence QUE des vars de tokens (mln-tokens.css).
+   La teinte du verre vient de --tint-<source> ; glyphe/texte/bord de --src-<source>.
+   Le liseré + la pastille viennent de la severity (canal orthogonal). */
+*{box-sizing:border-box;margin:0}
+html{font-synthesis:none;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+body{
+  background:var(--bg-base);color:var(--tx-1);min-height:100vh;padding:28px 22px 110px;
+  background-image:
+    radial-gradient(40vw 40vw at 12% 8%, color-mix(in srgb,var(--tint-infra) 22%,transparent), transparent 70%),
+    radial-gradient(36vw 36vw at 88% 22%, color-mix(in srgb,var(--tint-ai) 18%,transparent), transparent 70%),
+    radial-gradient(44vw 44vw at 70% 92%, color-mix(in srgb,var(--tint-self) 16%,transparent), transparent 72%);
+  background-attachment:fixed}
+.wrap{max-width:1320px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
+h1 small{color:var(--tx-3);font-weight:400;margin-left:8px;font-size:13px}
+.toggle{font:inherit;font-size:12.5px;color:var(--tx-2);cursor:pointer;background:var(--glass-bg);
+  backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+  border:1px solid var(--glass-hi);border-radius:999px;padding:7px 13px}
+.toggle:focus-visible{outline:2px solid var(--src-ai);outline-offset:2px}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start}
+.col h2{font-size:12.5px;font-weight:600;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:var(--card-gap)}
+.col.hide{display:none}
+.empty{color:var(--tx-3);font-size:12.5px}
+
+/* ---- la carte glass ---- */
+.card{position:relative;border-radius:var(--card-radius);padding:var(--card-pad);
+  background:
+    linear-gradient(color-mix(in srgb,var(--tint) calc(var(--glass-tint-alpha)*100%),transparent),
+                    color-mix(in srgb,var(--tint) calc(var(--glass-tint-alpha)*60%),transparent)),
+    var(--glass-bg);
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:1px solid var(--card-edge, var(--glass-hi));
+  box-shadow:var(--glass-shadow), inset 0 1px 0 var(--card-edge, var(--glass-hi));
+  transition:transform .18s ease, box-shadow .18s ease, opacity .25s ease}
+.card:hover{transform:translateY(-1px)}
+.card[data-sev=ok]  {box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--green), inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-sev=warn]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--orange),inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-sev=crit]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--red),   inset 0 1px 0 var(--card-edge, var(--glass-hi))}
+.card[data-stale="1"]{opacity:var(--stale-op)}
+
+.chead{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.glyph{flex:none;width:16px;height:16px;color:var(--src)}
+.ctitle{font-size:12px;font-weight:600;color:var(--tx-2);letter-spacing:.01em}
+.staletag{margin-left:6px;font-size:10px;color:var(--tx-3);border:1px solid var(--glass-hi);border-radius:6px;padding:0 5px}
+.dot{margin-left:auto;width:7px;height:7px;border-radius:50%}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--orange)}.dot.crit{background:var(--red)}
+.cval{font-size:23px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.cval .unit{font-size:14px;font-weight:500;color:var(--tx-2);margin-left:2px}
+.cdetail{font-size:12.5px;color:var(--tx-2);line-height:1.45;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{font-size:11px;color:var(--tx-3);margin-top:7px}
+.sub{display:block;font-size:12px;color:var(--tx-2);padding:7px 0 0}
+.subhead{display:flex;align-items:center;gap:7px}
+.subhead .sdot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--tx-3)}
+.subhead .sdot.ok{background:var(--green)}.subhead .sdot.warn{background:var(--orange)}.subhead .sdot.crit{background:var(--red)}
+.subhead .sval{margin-left:auto;color:var(--tx-3)}
+
+.acts{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+.btn{font:inherit;font-size:12px;font-weight:500;cursor:pointer;padding:6px 12px;border-radius:10px;
+  border:1px solid var(--glass-hi);background:color-mix(in srgb,var(--src) 14%,transparent);color:var(--tx-1)}
+.btn.ghost{background:transparent;color:var(--tx-2)}
+a.btn{display:inline-block;text-decoration:none}   /* intent url: rendu en lien (hub.js) */
+.btn[disabled]{opacity:.4;cursor:not-allowed}        /* cap: grisé tant que Jarvis n'existe pas */
+.btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+
+/* ---- barre nav, verre flottant ---- */
+nav.bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;
+  border-radius:999px;background:var(--nav-bg);backdrop-filter:blur(var(--nav-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--nav-blur)) saturate(160%);border:1px solid var(--glass-hi);
+  box-shadow:var(--glass-shadow);max-width:calc(100vw - 28px);overflow-x:auto}
+.tab{position:relative;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+  border:none;background:transparent;cursor:pointer;color:var(--tx-2);font:inherit;font-size:12.5px;
+  text-decoration:none;white-space:nowrap}
+.tab .ic{width:16px;height:16px;flex:none;color:currentColor}
+.tab:hover{color:var(--tx-1)}
+.tab[aria-current=page]{color:var(--src);background:color-mix(in srgb,var(--src) 15%,transparent);font-weight:600}
+/* point de fraîcheur (variante C) : signal discret, jamais un nombre.
+   couleur par priorité — crit > warn > new(teinte source). aucune animation. */
+.tab[data-dot]::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:5px;height:5px;border-radius:50%;background:var(--src)}
+.tab[data-dot=warn]::after{background:var(--orange)}
+.tab[data-dot=crit]::after{background:var(--red)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+/* ---- carte « Discuter avec Jarvis » (couche ambiante voix ai) ---- */
+.chat-card .chat{display:flex;flex-direction:column;gap:9px;margin-top:10px;max-height:320px;overflow-y:auto}
+.chat-card .bubble{max-width:84%;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:14px}
+.chat-card .bubble.j{align-self:flex-start;background:color-mix(in srgb,var(--tint-ai) 16%,transparent);
+  border:1px solid var(--glass-hi);border-bottom-left-radius:5px;color:var(--tx-1)}
+.chat-card .bubble.me{align-self:flex-end;background:color-mix(in srgb,var(--src-ai) 22%,transparent);
+  border:1px solid color-mix(in srgb,var(--src-ai) 35%,transparent);border-bottom-right-radius:5px;color:var(--tx-1)}
+.chat-card .typing{align-self:flex-start;display:flex;gap:4px;padding:10px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--tint-ai) 12%,transparent);border:1px solid var(--glass-hi)}
+.chat-card .typing span{width:6px;height:6px;border-radius:50%;background:var(--src-ai);opacity:.6;animation:blink 1.2s infinite}
+.chat-card .typing span:nth-child(2){animation-delay:.2s}
+.chat-card .typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:.9}}
+.chat-card .composer{display:flex;gap:8px;align-items:center;margin-top:12px;
+  border-top:1px solid color-mix(in srgb,var(--glass-hi) 70%,transparent);padding-top:11px}
+.chat-card .composer input{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--tx-1);padding:9px 13px;border-radius:999px;
+  border:1px solid var(--glass-hi);background:var(--glass-bg);outline:none}
+.chat-card .composer input::placeholder{color:var(--tx-3)}
+.chat-card .composer input:focus{border-color:color-mix(in srgb,var(--src-ai) 55%,transparent)}
+.chat-card .send{flex:none;width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--src-ai);color:#fff;display:grid;place-items:center}
+.chat-card .send svg{width:16px;height:16px}
+@media(prefers-reduced-motion:reduce){.chat-card .typing span{animation:none}}
+
+/* ---- carte Colis : transporteur (gras) + nom + statut ---- */
+.p-carrier{flex:none;font-weight:700;color:var(--tx-1)}
+.p-name{flex:1;min-width:0;color:var(--tx-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-status{margin-left:auto;color:var(--tx-3);white-space:nowrap}
+.p-status.warn{color:var(--orange)}
+.subhead:has(.p-carrier){gap:8px}
+html[data-theme="dark"]{--card-edge:rgba(255,255,255,0.06)}   /* liseré quasi effacé → la card flotte sur son ombre (light inchangé) */</style></head><body>
+<div class=wrap>
+  <header class=top>
+    <h1>Koiné <small>demo · grammaire 0.6.0 · données synthétiques</small></h1>
+    <button class=toggle id=theme>clair / sombre</button>
+  </header>
+  <div id=grid class=cols></div>
+</div>
+<script>/* MLN — rendu d'une Card (web). Extrait de hub.js le 14/11/2026 pour être partagé entre le hub
+   et les surfaces (/vue/<surface>) : MÊME carte, même verre, deux pages. Ne connaît AUCUNE
+   couleur : il pose --src/--tint + data-source/data-sev/data-stale, les tokens (CSS) traduisent.
+   Chargé AVANT hub.js / vue.js (scripts classiques : ces const sont partagées). */
+const SEV = { info: 0, ok: 1, warn: 2, crit: 3 };
+
+const GLYPH = {
+  infra: '<svg class=glyph viewBox="0 0 16 16" fill=none stroke=currentColor stroke-width=1.4><rect x=3.5 y=3.5 width=9 height=9 rx=1.5/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2"/></svg>',
+  self: '<svg class=glyph viewBox="0 0 16 16"><circle cx=8 cy=8 r=4.5 fill=currentColor/></svg>',
+  ai: '<svg class=glyph viewBox="0 0 16 16" fill=currentColor><path d="M8 1.5 10 6l4.5 2L10 10 8 14.5 6 10 1.5 8 6 6z"/></svg>',
+  external: '<svg class=glyph viewBox="0 0 16 16" fill=none stroke=currentColor stroke-width=1.5><path d="M3 3l6 6M9 4v5H4"/></svg>',
+  home: '<svg class=ic viewBox="0 0 16 16" fill=none stroke=currentColor stroke-width=1.4><rect x=2 y=2 width=5 height=5 rx=1/><rect x=9 y=2 width=5 height=5 rx=1/><rect x=2 y=9 width=5 height=5 rx=1/><rect x=9 y=9 width=5 height=5 rx=1/></svg>'
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const isStale = c => c.ttl && c.ts && (Date.now() - Date.parse(c.ts)) / 1000 > c.ttl;
+
+// Intents de NAVIGATION (grammaire §intents) : ils ne partent JAMAIS à /api/intent,
+// qui ne sait que mqtt:/cap:/qr: et répond 400 « scheme non géré » au reste
+// (jusqu'au 30/09 : « Ouvrir R&R » ne faisait rien).
+//  - url:https://… vers le hub lui-même → même fenêtre ; vers un autre hôte →
+//    SAFARI (Laurent 30/09) : nouvel onglet, et en app iPhone (écran d'accueil)
+//    schéma x-safari-https:// — target=_blank n'y est pas fiable (navigateur
+//    intégré). iOS 15/17/18, pas 16. Aucun lien ne peut lancer une AUTRE web app
+//    iOS (R&R…) : iOS réserve la capture de lien aux apps natives.
+//  - app:<section> → onglet du hub (infra/self/ai/external/home).
+// http(s) seulement : jamais de javascript: venu d'une carte.
+const STANDALONE = window.navigator.standalone === true ||
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+const URL_RE = /^url:(https?):\/\/(\S+)$/i;
+const APP_RE = /^app:([a-z]+)$/i;
+
+function urlLink(u, label) {
+  const href = `${u[1]}://${u[2]}`;
+  const host = u[2].split(/[\/?#]/)[0].toLowerCase();
+  if (host === window.location.host.toLowerCase()) return `<a class="btn" href="${esc(href)}">${esc(label)}</a>`;
+  if (STANDALONE) return `<a class="btn" href="${esc('x-safari-' + href)}">${esc(label)}</a>`;
+  return `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+}
+
+function actBtn(a) {
+  const ghost = a.intent === 'dismiss';
+  const u = URL_RE.exec(a.intent || '');
+  if (u) return urlLink(u, a.label);
+  const ap = APP_RE.exec(a.intent || '');
+  if (ap) return `<button class="btn" data-nav="${esc(ap[1].toLowerCase())}">${esc(a.label)}</button>`;
+  return `<button class="btn ${ghost ? 'ghost' : ''}" data-intent="${esc(a.intent)}">${esc(a.label)}</button>`;
+}
+
+function cardHTML(c) {
+  const sev = c.severity && c.severity !== 'info' ? c.severity : '';
+  const stale = isStale(c);
+  const dot = sev ? `<span class="dot ${sev}"></span>` : '';
+  let inner = '';
+  if (c.kind === 'list') {
+    inner = (c.items || []).map(it => {
+      const s = it.severity && it.severity !== 'info' ? it.severity : '';
+      const det = it.detail ? `<div class=cdetail>${esc(it.detail)}</div>` : '';
+      if (it.carrier) {                              // rendu Colis : transporteur gras + nom + statut
+        return `<div class=sub data-id="${esc(it.id)}">
+          <div class=subhead><b class=p-carrier>${esc(it.carrier)}</b><span class=p-name>${esc(it.title)}</span><span class="sval p-status ${s}">${esc(it.value || '')}</span></div>
+          ${det}</div>`;
+      }
+      const acts = it.actions ? `<div class=acts>${it.actions.map(actBtn).join('')}</div>` : '';
+      return `<div class=sub data-id="${esc(it.id)}">
+        <div class=subhead><span class="sdot ${s}"></span><span>${esc(it.title)}</span><span class=sval>${esc(it.value || '')}</span></div>
+        ${det}${acts}</div>`;
+    }).join('');
+  } else {
+    const val = c.value != null ? `<div class=cval>${esc(c.value)}${c.unit ? `<span class=unit>${esc(c.unit)}</span>` : ''}</div>` : '';
+    const det = c.detail ? `<div class=cdetail>${esc(c.detail)}</div>` : '';
+    const acts = c.actions ? `<div class=acts>${c.actions.map(actBtn).join('')}</div>` : '';
+    inner = val + det + acts;
+  }
+  const meta = c.ts ? `<div class=cmeta>${new Date(Date.parse(c.ts)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${c.confidence ? ` · conf. ${c.confidence}` : ''}</div>` : '';
+  const stag = stale ? '<span class=staletag>périmé</span>' : '';
+  return `<article class=card style="--src:var(--src-${c.source});--tint:var(--tint-${c.source})"
+      data-source="${c.source}" ${sev ? `data-sev="${sev}"` : ''} ${stale ? 'data-stale=1' : ''} data-id="${esc(c.id)}">
+    <div class=chead>${GLYPH[c.source] || ''}<span class=ctitle>${esc(c.title)}</span>${stag}${dot}</div>
+    ${inner}${meta}</article>`;
+}
+
+function sortCards(cs) {       // hierarchy.within_source : severity_desc, ts_desc
+  return cs.slice().sort((a, b) =>
+    (SEV[b.severity || 'info'] - SEV[a.severity || 'info']) ||
+    (Date.parse(b.ts || 0) - Date.parse(a.ts || 0)));
+}
+</script>
+<script>
+const SRC_ORDER = ['infra', 'self', 'ai', 'external'];
+const SRC_LABEL = { infra: 'Infra', self: 'Moi', ai: 'IA', external: 'Monde' };
+const CARDS = [{"id": "infra.services.ok", "source": "infra", "kind": "status", "severity": "ok", "title": "Services", "value": "42 actifs", "detail": "44 conteneurs · aucun en échec", "ttl": 30, "ts": "2026-12-11T10:27:20"}, {"id": "external.weather", "source": "external", "kind": "status", "title": "Météo", "value": "17° · nuages épars", "detail": "ressenti 16° · pluie 20 % · vent 12 km/h", "ttl": 1800, "resident": true, "ts": "2026-12-11T10:26:20"}, {"id": "external.bus", "source": "external", "kind": "list", "severity": "warn", "title": "Prochains bus", "detail": "Arrêt Gare · 180 m", "ttl": 60, "items": [{"id": "external.bus.0", "source": "external", "kind": "status", "severity": "warn", "title": "12 → Centre", "value": "2 min"}, {"id": "external.bus.1", "source": "external", "kind": "status", "title": "7 → Port", "value": "9 min"}], "ts": "2026-12-11T10:25:20"}, {"id": "external.parcels", "source": "external", "kind": "list", "title": "Colis", "detail": "2 en cours", "ttl": 600, "items": [{"id": "external.parcel.a", "source": "external", "kind": "status", "severity": "warn", "carrier": "Colissimo", "title": "Clavier", "value": "à retirer", "detail": ""}, {"id": "external.parcel.b", "source": "external", "kind": "status", "carrier": "UPS", "title": "Câbles", "value": "en transit", "detail": ""}], "ts": "2026-12-11T10:24:20"}, {"id": "ai.augur.tendance", "source": "ai", "kind": "message", "severity": "info", "title": "Augur · LLM local", "ts": "2026-12-11T10:27:20", "portee": "prive", "pour": "alice", "ttl": 43200, "detail": "Semaine plus calme que la précédente ; coucher plus régulier."}, {"id": "backup.alert", "source": "infra", "kind": "list", "severity": "warn", "title": "Sauvegardes", "ts": "2026-12-11T10:27:20", "portee": "perso", "pour": "alice", "ttl": 300, "detail": "1 en retard", "items": [{"id": "backup.host-a", "source": "infra", "kind": "status", "severity": "info", "title": "host-a", "value": "en retard", "detail": "dernier snapshot il y a 31 h"}]}, {"id": "ai.jarvis.suggest", "source": "ai", "kind": "list", "severity": "info", "title": "Jarvis suggère", "ts": "2026-12-11T10:27:20", "portee": "prive", "pour": "alice", "ttl": 3600, "items": [{"id": "ai.jarvis.7", "source": "ai", "kind": "action", "severity": "info", "title": "Répondre au devis du plombier", "detail": "en attente depuis 3 jours", "actions": [{"label": "Fait", "intent": "cap:pet/actions/7/resolve"}, {"label": "Plus tard", "intent": "cap:pet/actions/7/snooze"}, {"label": "Ignorer", "intent": "dismiss"}]}]}, {"id": "self.kb.recent", "source": "self", "kind": "list", "severity": "info", "title": "Nouveau dans la KB", "ts": "2026-12-11T10:27:20", "portee": "perso", "pour": "alice", "ttl": 1800, "items": [{"id": "self.kb.101", "source": "self", "kind": "message", "severity": "info", "title": "Healthchecks qui testent la fonction", "detail": "ops"}, {"id": "self.kb.102", "source": "self", "kind": "message", "severity": "info", "title": "Tokens de design : primitive → semantic → component", "detail": "design"}]}, {"id": "infra.llm.local", "source": "infra", "kind": "status", "severity": "info", "title": "LLM locaux", "ts": "2026-12-11T10:27:20", "portee": "public", "ttl": 3600, "value": "↓ 41,2 M · ↑ 6,8 M", "detail": "tokens cumulés (ollama + mlx)"}, {"id": "self.projets.fin", "source": "self", "kind": "list", "severity": "info", "title": "Presque finis", "ts": "2026-12-11T10:27:20", "portee": "perso", "pour": "alice", "ttl": 43200, "items": [{"id": "self.projets.p1", "source": "self", "kind": "status", "severity": "info", "title": "Grammaire v0.6", "value": "▮▮▮▮▮▮▮▮▮▯ 9.0/10", "detail": "1 à faire"}, {"id": "self.projets.p2", "source": "self", "kind": "status", "severity": "info", "title": "Écran mural", "value": "▮▮▮▮▮▮▮▯▯▯ 7.2/10", "detail": "3 à faire · 1 choix"}]}, {"id": "self.projets.torpeur", "source": "self", "kind": "list", "severity": "info", "title": "En torpeur", "ts": "2026-12-11T10:27:20", "portee": "perso", "pour": "alice", "ttl": 43200, "items": [{"id": "self.projets.p3", "source": "self", "kind": "status", "severity": "info", "title": "Cible Swift des tokens", "value": "12 j sans contact", "detail": "6 à faire · 2 choix"}]}, {"id": "syncbox.tv", "source": "infra", "kind": "action", "severity": "info", "title": "TV sync", "ts": "2026-12-11T10:27:20", "portee": "public", "ttl": 60, "value": "video", "detail": "entrée Console · luminosité 70 %", "actions": [{"label": "Couper", "intent": "mqtt:syncbox/power/off"}, {"label": "Vidéo", "intent": "mqtt:syncbox/mode/video"}, {"label": "Musique", "intent": "mqtt:syncbox/scene/music"}, {"label": "Jeu", "intent": "mqtt:syncbox/mode/game"}]}];
+const html = document.documentElement;
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) html.dataset.theme = q.get('theme');
+document.getElementById('theme').onclick = () => {
+  html.dataset.theme = html.dataset.theme === 'light' ? 'dark' : 'light'; };
+document.getElementById('grid').innerHTML = SRC_ORDER.map(src => {
+  const items = sortCards(CARDS.filter(c => c.source === src));
+  const body = items.length ? items.map(cardHTML).join('') : '<div class=empty>—</div>';
+  return `<div class=col data-src="${src}"><h2 style="color:var(--src-${src})">${SRC_LABEL[src]}</h2>
+    <div class=stack>${body}</div></div>`;
+}).join('');
+</script></body></html>

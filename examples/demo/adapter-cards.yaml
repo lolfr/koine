@@ -1,0 +1,37 @@
+# Cards as the code adapters of app/app.py would emit them (infra = container health,
+# external = weather / bus / parcels). Synthetic. `ts` is filled in at render time.
+- id: infra.services.ok
+  source: infra
+  kind: status
+  severity: ok
+  title: Services
+  value: "42 actifs"
+  detail: "44 conteneurs · aucun en échec"
+  ttl: 30
+- id: external.weather
+  source: external
+  kind: status
+  title: Météo
+  value: "17° · nuages épars"
+  detail: "ressenti 16° · pluie 20 % · vent 12 km/h"
+  ttl: 1800
+  resident: true
+- id: external.bus
+  source: external
+  kind: list
+  severity: warn
+  title: Prochains bus
+  detail: "Arrêt Gare · 180 m"
+  ttl: 60
+  items:
+    - { id: external.bus.0, source: external, kind: status, severity: warn, title: "12 → Centre", value: "2 min" }
+    - { id: external.bus.1, source: external, kind: status, title: "7 → Port", value: "9 min" }
+- id: external.parcels
+  source: external
+  kind: list
+  title: Colis
+  detail: "2 en cours"
+  ttl: 600
+  items:
+    - { id: external.parcel.a, source: external, kind: status, severity: warn, carrier: "Colissimo", title: "Clavier", value: "à retirer", detail: "" }
+    - { id: external.parcel.b, source: external, kind: status, carrier: "UPS", title: "Câbles", value: "en transit", detail: "" }

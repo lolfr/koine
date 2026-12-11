@@ -1,0 +1,38 @@
+# Synthetic live state for the static demo (tools/render_demo.py).
+# Keys are the exact `fetch` URLs declared by the dialects in patois/ : the dialects
+# are used UNCHANGED, only the network is replaced by these canned answers.
+# Any URL not listed here behaves like an unreachable source -> the dialect stays silent
+# (rnr-ops.patois.yaml is left out on purpose to show that).
+"http://syncbox:5072/sync/state":
+  mode: video
+  hdmi_source_name: Console
+  brightness: 70
+  sync_active: true
+"http://syncbox:5072/sync/device":
+  name: Sync Box
+"file:///srv/status/backup-status.json":
+  has_problem: true
+  worst: warn
+  summary: "1 en retard"
+  problems:
+    - { host: host-a, status: late, label: "en retard", detail: "dernier snapshot il y a 31 h" }
+"http://knowledge-api:5030/api/entries?limit=3&sort=created_at&since_hours=48":
+  entries:
+    - { id: 101, title: "Healthchecks qui testent la fonction", domains: [ops] }
+    - { id: 102, title: "Tokens de design : primitive → semantic → component", domains: [design] }
+"http://tasks-router:5005/api/projects/wip":
+  fin:
+    - { key: p1, name: "Grammaire v0.6", jauge: "▮▮▮▮▮▮▮▮▮▯ 9.0/10", detail_fin: "1 à faire" }
+    - { key: p2, name: "Écran mural", jauge: "▮▮▮▮▮▮▮▯▯▯ 7.2/10", detail_fin: "3 à faire · 1 choix" }
+  torpeur:
+    - { key: p3, name: "Cible Swift des tokens", age_libelle: "12 j sans contact", detail_torpeur: "6 à faire · 2 choix" }
+"http://localhost:5078/api/pet/top?n=2&min_score=40":
+  top:
+    - { id: 7, title: "Répondre au devis du plombier", why: "en attente depuis 3 jours" }
+"file:///srv/status/augur-latest.json":
+  model: "LLM local"
+  tendance: "Semaine plus calme que la précédente ; coucher plus régulier."
+  lint_ok: true
+"http://notes-api:5058/api/llm/local_totals":
+  tokens_in_h: "41,2 M"
+  tokens_out_h: "6,8 M"

@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
+# Identité mTLS du courtier (clé privée client) — provisionnée par déploiement, jamais versionnée
+tls/
+# CSS compilé depuis spec/mln-tokens.yaml par compile_tokens.py (régénéré au build)
+app/static/mln-tokens.css
+.venv/
+
+# rapports de tâches SDD (artefacts de travail, non livrables)
+.sdd-*
+.DS_Store
+*.bak
+*.bak-*
+
+# socle de sécurité hérité du monorepo — ces règles étaient GLOBALES dans
+# .gitignore du monorepo d origine et ne suivent pas à l extraction
+.env
+.env.*
+*.key
+*.crt
+*.pem
+*.p12
+*.pfx
+*credential*
+secrets/
+!.env.example
+
+# runtime state for file:// dialect sources (compose volume)
+status/
+.pytest_cache/

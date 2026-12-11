@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<!-- MLN — Styleguide vivante · v0.1.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLN · charte</title>
+<style>
+  /* ========================================================
+     COUCHE 1+2 — primitives & semantic, en CSS vars.
+     Mode = [data-theme] sur <html>. On surcharge SEULEMENT
+     les valeurs semantic ; les composants ne bougent pas.
+     ======================================================== */
+  :root {
+    /* primitives */
+    --n0:#fff; --n50:#f5f7f9; --n100:#e9edf1; --n200:#d4dbe2;
+    --n400:#9aa6b2; --n600:#5b6772; --n800:#2a3138; --n900:#171b20; --n950:#0d0f12;
+    --cyan:#1fb6c4;  --cyan-soft:#7fd9e2;
+    --amber:#e0992a; --amber-soft:#f1c477;
+    --iris:#7c6cf0;  --iris-soft:#b3a8f7;
+    --slate:#5e7aa6; --slate-soft:#9db0cd;
+    --green:#2fae6a; --orange:#e07a28; --red:#e0473f;
+
+    /* component — matériau glass (web) */
+    --card-radius:18px; --card-pad:14px 16px; --card-gap:10px;
+    --glass-tint-alpha:0.10; --glass-blur:20px; --glass-sat:150%;
+    --line-w:3px; --stale-op:0.45;
+
+    font-synthesis:none;
+    -webkit-font-smoothing:antialiased;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  }
+  html[data-theme="light"]{
+    --bg-base:var(--n50); --bg-raised:var(--n0);
+    --tx-1:var(--n900); --tx-2:var(--n600); --tx-3:var(--n400);
+    --src-infra:var(--cyan);  --src-self:var(--amber);
+    --src-ai:var(--iris);     --src-external:var(--slate); --src-nav:var(--n600);
+    --glass-bg:rgba(255,255,255,.55);
+    --glass-hi:rgba(255,255,255,.65);
+    --glass-shadow:0 6px 24px rgba(13,15,18,.12);
+    --nav-bg:rgba(255,255,255,.70);
+  }
+  html[data-theme="dark"]{
+    --bg-base:var(--n950); --bg-raised:var(--n900);
+    --tx-1:var(--n50); --tx-2:var(--n400); --tx-3:var(--n600);
+    --src-infra:var(--cyan-soft);  --src-self:var(--amber-soft);
+    --src-ai:var(--iris-soft);     --src-external:var(--slate-soft); --src-nav:var(--n400);
+    --glass-bg:rgba(28,33,40,.45);
+    --glass-hi:rgba(255,255,255,.14);
+    --glass-shadow:0 8px 28px rgba(0,0,0,.40);
+    --nav-bg:rgba(20,24,28,.70);
+  }
+
+  *{box-sizing:border-box;margin:0}
+  body{
+    background:var(--bg-base); color:var(--tx-1);
+    min-height:100vh; padding:28px 22px 96px;
+    /* halos très doux : juste assez pour que la réfraction du verre se voie */
+    background-image:
+      radial-gradient(40vw 40vw at 12% 8%, color-mix(in srgb,var(--src-infra) 22%,transparent), transparent 70%),
+      radial-gradient(36vw 36vw at 88% 22%, color-mix(in srgb,var(--src-ai) 18%,transparent), transparent 70%),
+      radial-gradient(44vw 44vw at 70% 92%, color-mix(in srgb,var(--src-self) 16%,transparent), transparent 72%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:6px}
+  h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
+  h1 small{color:var(--tx-3);font-weight:400;margin-left:8px;font-size:13px}
+  .lead{color:var(--tx-2);font-size:13.5px;line-height:1.5;max-width:62ch;margin:8px 0 26px}
+
+  .toggle{
+    font:inherit;font-size:12.5px;color:var(--tx-2);cursor:pointer;
+    background:var(--glass-bg);backdrop-filter:blur(12px) saturate(140%);
+    -webkit-backdrop-filter:blur(12px) saturate(140%);
+    border:1px solid var(--glass-hi);border-radius:999px;padding:7px 13px;
+  }
+  .toggle:focus-visible{outline:2px solid var(--src-ai);outline-offset:2px}
+
+  .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx-3);margin:30px 0 12px}
+
+  /* grille de sources */
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .col h2{font-size:12.5px;font-weight:600;color:var(--tx-2);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+  .stack{display:flex;flex-direction:column;gap:var(--card-gap)}
+
+  /* ========================================================
+     COMPONENT — la carte glass.
+     La teinte vient de --src (posée par le renderer JS via data-source).
+     ======================================================== */
+  .card{
+    position:relative;border-radius:var(--card-radius);padding:var(--card-pad);
+    background:
+      linear-gradient(color-mix(in srgb,var(--src) calc(var(--glass-tint-alpha)*100%),transparent),
+                      color-mix(in srgb,var(--src) calc(var(--glass-tint-alpha)*60%),transparent)),
+      var(--glass-bg);
+    backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border:1px solid var(--glass-hi);
+    border-top-color:var(--glass-hi);            /* specular highlight */
+    box-shadow:var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-1px)}
+  /* liseré de severity, bord gauche */
+  .card[data-sev="ok"]  {box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--green),inset 0 1px 0 var(--glass-hi)}
+  .card[data-sev="warn"]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--orange),inset 0 1px 0 var(--glass-hi)}
+  .card[data-sev="crit"]{box-shadow:var(--glass-shadow),inset var(--line-w) 0 0 var(--red),inset 0 1px 0 var(--glass-hi)}
+  .card[data-stale="1"]{opacity:var(--stale-op)}
+
+  .chead{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+  .glyph{flex:none;width:16px;height:16px;color:var(--src)}
+  .ctitle{font-size:12px;font-weight:600;color:var(--tx-2);letter-spacing:.01em}
+  .dot{margin-left:auto;width:7px;height:7px;border-radius:50%}
+  .dot.ok{background:var(--green)} .dot.warn{background:var(--orange)} .dot.crit{background:var(--red)}
+
+  .cval{font-size:23px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+  .cval .unit{font-size:14px;font-weight:500;color:var(--tx-2);margin-left:2px}
+  .cdetail{font-size:12.5px;color:var(--tx-2);line-height:1.45;margin-top:3px}
+  .cmeta{font-size:11px;color:var(--tx-3);margin-top:7px}
+
+  .acts{display:flex;gap:7px;margin-top:11px}
+  .btn{font:inherit;font-size:12px;font-weight:500;cursor:pointer;padding:6px 12px;border-radius:10px;
+       border:1px solid var(--glass-hi);background:color-mix(in srgb,var(--src) 14%,transparent);color:var(--tx-1)}
+  .btn.ghost{background:transparent;color:var(--tx-2)}
+  .btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+
+  /* nav glass, bas d'écran */
+  nav.bar{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    display:flex;gap:4px;padding:5px;border-radius:999px;
+    background:var(--nav-bg);backdrop-filter:blur(28px) saturate(160%);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);
+    border:1px solid var(--glass-hi);box-shadow:var(--glass-shadow)}
+  nav.bar a{font-size:12.5px;color:var(--tx-2);text-decoration:none;padding:8px 14px;border-radius:999px}
+  nav.bar a[aria-current="page"]{background:color-mix(in srgb,var(--src-nav) 16%,transparent);color:var(--tx-1)}
+  nav.bar a:focus-visible{outline:2px solid var(--src-ai);outline-offset:2px}
+
+  /* colonne "Watch render" : le verre tombe, l'accent reste */
+  .watch-demo{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+  .watch{width:184px;flex:none;background:#000;border-radius:34px;padding:16px 12px;color:#fff}
+  .watch .wrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .watch .wrow:last-child{border:0}
+  .wdot{flex:none;width:9px;height:9px;border-radius:50%}
+  .wtitle{font-size:11px;color:#aeb6bf}
+  .wval{font-size:12px;font-weight:600;margin-left:auto}
+  .note{font-size:12.5px;color:var(--tx-2);line-height:1.5;max-width:34ch}
+
+  @media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Koiné <small>charte · v0.1.0</small></h1>
+    <button class="toggle" id="theme">basculer clair / sombre</button>
+  </header>
+  <p class="lead">
+    Chaque carte est rendue par un mini-renderer qui lit un nœud de la grammaire et
+    applique les tokens. La teinte du verre vient de la <b>provenance</b> (source) ;
+    le liseré et la pastille viennent de la <b>criticité</b> (severity). Deux canaux,
+    jamais mélangés.
+  </p>
+
+  <div class="eyebrow">Les 4 sources de contenu</div>
+  <div class="cols" id="grid"></div>
+
+  <div class="eyebrow">Même grammaire, autre instrument — rendu Watch</div>
+  <div class="watch-demo">
+    <div class="watch" id="watch"></div>
+    <p class="note">
+      Mêmes nœuds, renderer différent : le matériau glass est désactivé
+      (<code>blur:0</code>, fond opaque), la provenance devient une pastille + glyphe en
+      tête de ligne. Sur le pet, le même nœud deviendrait une LED de la couleur de source
+      + un earcon — aucun pixel de texte.
+    </p>
+  </div>
+</div>
+
+<nav class="bar" aria-label="Sections">
+  <a href="#" aria-current="page">Accueil</a>
+  <a href="#">Infra</a>
+  <a href="#">Moi</a>
+  <a href="#">Jarvis</a>
+  <a href="#">Monde</a>
+</nav>
+
+<script>
+/* ============================================================
+   LE RENDERER (web).
+   Il ne connaît AUCUNE couleur. Il pose data-source / data-sev,
+   et le CSS (les tokens) fait la traduction. C'est tout l'intérêt :
+   pour la Watch, on réécrit ces ~30 lignes, pas la grammaire.
+   ============================================================ */
+
+// glyphes de source (SVG inline, monochrome -> hérite de --src)
+const GLYPH = {
+  infra:    '<svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2"/></svg>',
+  self:     '<svg class="glyph" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5" fill="currentColor"/></svg>',
+  ai:       '<svg class="glyph" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5 10 6l4.5 2L10 10 8 14.5 6 10 1.5 8 6 6z"/></svg>',
+  external: '<svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3l6 6M9 4v5H4"/></svg>'
+};
+
+// le contenu = des nœuds de grammaire (identiques au .grammar.yaml)
+const NODES = [
+  { id:'infra.host_b.cpu', source:'infra', kind:'metric', severity:'warn',
+    title:'Charge CPU host-b', value:78, unit:'%', detail:'Mosquitto + Authentik · load 2.1', meta:'maj 14:32' },
+  { id:'infra.orbits', source:'infra', kind:'status', severity:'ok',
+    title:'Capteurs Orbits', value:'Salon occupé', detail:'4 ESP32 · 0% perte UDP', meta:'maj 14:31' },
+
+  { id:'self.note.tea', source:'self', kind:'message', severity:'info',
+    title:'Note', detail:'Relire le brouillon avant vendredi', meta:'09:10' },
+  { id:'self.todo.server', source:'self', kind:'message', severity:'info',
+    title:'Todo', detail:'Configurer le nouveau serveur ce week-end', meta:'hier' },
+
+  { id:'ai.chitta', source:'ai', kind:'action', severity:'info',
+    title:'Suggestion', detail:'Tu rentres : lancer la zone salon ?', confidence:0.82,
+    actions:[{label:'Lancer'},{label:'Ignorer',ghost:true}], meta:'Jarvis · conf. 0.82' },
+  { id:'ai.summary', source:'ai', kind:'message', severity:'info',
+    title:'Résumé', detail:'2 services au-dessus du seuil cette nuit, rien de bloquant', meta:'08:00' },
+
+  { id:'external.bus', source:'external', kind:'status', severity:'info',
+    title:'Prochain bus', value:'L1 → centre', detail:'dans 6 min · Gare', meta:'18:39', stale:true },
+  { id:'external.parcel', source:'external', kind:'status', severity:'ok',
+    title:'Colis · clavier', value:'En livraison', detail:'passage estimé demain matin', meta:'17:00' }
+];
+
+const SRC_LABEL = { infra:'Infra', self:'Moi', ai:'Jarvis (AI)', external:'Monde' };
+
+function cardHTML(n){
+  const sev = n.severity && n.severity!=='info' ? n.severity : '';
+  const dot = sev ? `<span class="dot ${sev}"></span>` : '';
+  const val = n.value!=null
+    ? `<div class="cval">${n.value}${n.unit?`<span class="unit">${n.unit}</span>`:''}</div>` : '';
+  const det = n.detail ? `<div class="cdetail">${n.detail}</div>` : '';
+  const meta = n.meta ? `<div class="cmeta">${n.meta}</div>` : '';
+  const acts = n.actions
+    ? `<div class="acts">${n.actions.map(a=>`<button class="btn ${a.ghost?'ghost':''}">${a.label}</button>`).join('')}</div>` : '';
+  return `<article class="card" style="--src:var(--src-${n.source})"
+            data-source="${n.source}" ${sev?`data-sev="${sev}"`:''} ${n.stale?'data-stale="1"':''}>
+      <div class="chead">${GLYPH[n.source]}<span class="ctitle">${n.title}</span>${dot}</div>
+      ${val}${det}${meta}${acts}
+    </article>`;
+}
+
+// montage en colonnes par source (l'ordre = hierarchy.order de la grammaire)
+const grid = document.getElementById('grid');
+['infra','self','ai','external'].forEach(src=>{
+  const items = NODES.filter(n=>n.source===src);
+  const col = document.createElement('div');
+  col.className='col';
+  col.innerHTML = `<h2 style="color:var(--src-${src})">${SRC_LABEL[src]}</h2>
+                   <div class="stack">${items.map(cardHTML).join('')}</div>`;
+  grid.appendChild(col);
+});
+
+// renderer Watch : mêmes nœuds, autre instrument
+const watch = document.getElementById('watch');
+watch.innerHTML = NODES.slice(0,5).map(n=>{
+  const v = n.value!=null ? `${n.value}${n.unit||''}` : '';
+  return `<div class="wrow">
+      <span class="wdot" style="background:var(--src-${n.source})"></span>
+      <span class="wtitle">${n.title}</span><span class="wval">${v||'·'}</span>
+    </div>`;
+}).join('');
+
+// thème
+const html = document.documentElement;
+html.dataset.theme='light';
+document.getElementById('theme').onclick=()=>{
+  html.dataset.theme = html.dataset.theme==='light'?'dark':'light';
+};
+</script>
+</body>

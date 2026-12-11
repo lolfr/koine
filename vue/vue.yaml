@@ -1,0 +1,46 @@
+# vue/vue.yaml — surfaces et portée des cartes (grammaire 0.6, vue multi-utilisateur). Monté en lecture seule, rechargé
+# à chaque requête (comme les patois) : éditer = effet immédiat, sans rebuild.
+#
+# portée     : public (niveau 1) | perso (niveau 2) | prive (niveau 3)
+# pour       : identifiant du registre des personnes (`mln-registre sujets`) — OBLIGATOIRE pour
+#              perso/prive, sinon la carte n'est jamais montrée (fail-closed).
+# Une carte sans portée n'est JAMAIS montrée sur une surface (/api/feed du hub, lui, ne change pas).
+
+# ── cartes des ADAPTATEURS (app.py) : préfixe d'id → portée. Les patois déclarent la leur. ──
+adaptateurs:
+  external.weather: {portee: public}
+  # Le bus est calculé depuis la POSITION GPS de le propriétaire (« l'arrêt le plus proche de moi ») :
+  # en public, la carte dirait où il est. Une carte « bus de la maison » publique
+  # sera un adaptateur distinct, à position fixe.
+  external.bus: {portee: perso, pour: alice}
+  external.parcels: {portee: perso, pour: alice}     # boîte mail de le propriétaire (mln-parcels)
+  infra.: {portee: perso, pour: alice}               # l'administrateur du parc
+
+# ── SERVICES (décision le propriétaire 14/11 : « un jeton par service ») ──
+# Un service qui AGIT par le hub présente SON jeton (Bearer). On déclare pour qui il agit
+# (`agit_pour`, doit figurer dans KOINE_ACTEURS) et ce qu'il peut faire (`peut` : intent, jarvis).
+# Jeton absent du coffre → le service est refusé (401), jamais ouvert par défaut.
+services:
+  mln-board:
+    jeton: KOINE_JETON_MLN_BOARD     # le tableau de bord présente ce jeton
+    agit_pour: alice               # le board est l'outil de le propriétaire
+    peut: [intent, jarvis]
+
+# ── SURFACES ──
+# jeton       : NOM du secret courtier (champ VW) que la surface présente en `Authorization: Bearer`.
+#               Absent du coffre → la surface répond 503, jamais ouverte par défaut.
+# noeud_vision: nœud Argos (lifeos/vision/<nœud>/niveau). Absent = pas de capteur → repli.
+# repli       : fixe (niveau_repli, 0 ou 1 — jamais personnel) | coeos (2 pour un occupant SEUL à la
+#               maison, jamais 3). Choisir `coeos` = accepter qu'un visiteur non détecté voie le perso.
+surfaces:
+  salon-ipad:
+    nom: iPad du salon               # une tablette murale partagée
+    # jeton = intentions `mqtt:` seulement (Sync Box) ; jamais qr:/cap: (garde.py)
+    jeton: KOINE_SURFACE_SALON_IPAD
+    noeud_vision: salon              # sans effet tant qu'Argos n'existe pas (repli)
+    repli: fixe
+    niveau_repli: 1
+    # Décision le propriétaire 14/11 : pas de voix `infra` (l'administration du parc) sur un écran partagé.
+    # Exception : la Sync Box, rangée en `infra` mais qui est un APPAREIL de la pièce.
+    voix: [self, ai, external]
+    exceptions: [syncbox.]

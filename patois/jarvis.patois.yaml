@@ -1,0 +1,32 @@
+# patois/jarvis.patois.yaml — voix AI : les suggestions réelles de Jarvis.
+#
+# Carte de pertinence : ne montre que les pending_actions scorées >= 40 (filtrées
+# côté /api/pet/top). Rien au-dessus du seuil → tableau vide → carte non émise
+# (invariant 6). Lecture seule (kind message) : les boutons viendront avec cap:.
+patois_version: 0.1.0
+object: jarvis
+label: "Jarvis"
+source: ai
+portee: prive             # vue par surface (grammaire 0.6) : actions en attente du propriétaire (messages, rappels)
+pour: alice
+
+fetch:
+  data: http://localhost:5078/api/pet/top?n=2&min_score=40
+  auth_token: JARVIS_API_KEY          # NOM de secret (valeur via grant courtier)
+  auth_header: X-API-Key              # Jarvis attend X-API-Key (défaut moteur = X-API-Token)
+  ttl: 3600
+
+cards:
+  - id: ai.jarvis.suggest
+    kind: list
+    title: "Jarvis suggère"
+    items_from: data.top              # déroule les suggestions ; VIDE → carte non émise
+    item:
+      id: "ai.jarvis.{item.id}"
+      kind: action
+      title: "{item.title}"
+      detail: "{item.why}"            # pourquoi humain ; clip d'affichage = renderer
+      actions:
+        - { label: "Fait",      intent: "cap:pet/actions/{item.id}/resolve" }
+        - { label: "Plus tard", intent: "cap:pet/actions/{item.id}/snooze" }
+        - { label: "Ignorer",   intent: "dismiss" }

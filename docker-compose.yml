@@ -1,0 +1,37 @@
+# Koiné reference hub — standalone compose.
+#
+# Out of the box nothing upstream is reachable, so every voice stays silent
+# (by design: an unreachable source emits no card rather than an empty one).
+# Wire the integration points below to your own services to make cards appear.
+services:
+  koine-hub:
+    build: .
+    container_name: koine-hub
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:5086:5090"            # bind explicitly; put a reverse proxy + SSO in front
+    environment:
+      # ── optional integration points (all default to "absent → silent") ──
+      # DOCKER_PROXY: http://docker-proxy:2375      # read-only socket proxy → infra voice
+      # MLN_API: http://api:5000                     # /api/bus/next, /api/weather/hourly → external voice
+      # PARCELS_API: http://parcels:5103             # /api/parcels → parcels card
+      # JARVIS_URL: http://assistant:5078            # assistant REST API (cap: intents, chat)
+      # LIFEOS_INGEST_URL: http://ingest:5063        # question/answer rail (qr: intents)
+      # MQTT_HOST: mqtt                              # broker for mqtt: intents
+      # SSO_FORWARD_AUTH: http://sso:5010/forward-auth
+      # SSO_HOTE_HUB: hub.example.com
+      KOINE_ACTEURS: alice                 # who may ACT through the hub (verified SSO session)
+      KOINE_SUJETS: /srv/status/sujets.json   # people registry for shared surfaces (absent → public only)
+      SECRETS_DIR: /run/secrets            # secrets are read as files here, else from env
+    volumes:
+      - ./patois:/srv/patois:ro            # dialects are data: edit live, no rebuild
+      - ./vue:/srv/vue:ro                  # surfaces + scope of adapter cards
+      - ./status:/srv/status:ro            # file:// sources (backup status, nightly insight…)
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5090/health',timeout=4).status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 200m

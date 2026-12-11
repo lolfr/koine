@@ -1,0 +1,26 @@
+# Deliberately broken stream: each card leaks appearance or breaks the vocabulary.
+#   python app/validate.py examples/invalid-flux.yaml --grammar spec/mln-card.grammar.yaml
+cards:
+  - id: infra.disk
+    source: infra
+    kind: metric
+    severity: warn
+    title: Disque
+    value: 91
+    unit: "%"
+    color: "#e0473f"          # invariant 1: a node declares meaning, never appearance
+  - id: self.note
+    source: self
+    kind: message
+    title: Note
+    icon: star                # invariant 2: the glyph derives from `source`
+  - id: external.bus
+    source: weather           # not one of the 4 voices
+    kind: status
+    title: Bus
+    actions:
+      - { label: "Go", intent: "shell:rm -rf /" }   # unknown intent scheme
+  - id: ai.summary
+    source: ai
+    kind: list                # a list without items
+    title: Résumé

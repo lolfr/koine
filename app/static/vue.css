@@ -1,0 +1,29 @@
+/* Koiné — surface murale (iPad). Les teintes viennent des tokens (mln-tokens.css) et du verre
+   (hub.css) : ici, seulement la mise en page d'un écran qu'on lit de loin. */
+body.surface {
+  margin: 0;
+  min-height: 100vh;
+  padding: max(24px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  cursor: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.v-top { display: flex; align-items: baseline; gap: 20px; flex-wrap: wrap; }
+.v-heure { font-size: clamp(64px, 11vw, 132px); font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
+.v-date { font-size: clamp(18px, 2.4vw, 28px); opacity: .7; text-transform: capitalize; }
+.v-qui { margin-left: auto; font-size: clamp(18px, 2.4vw, 28px); font-weight: 500; }
+.v-flux {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+  align-content: start;
+  flex: 1;
+}
+.v-flux .card { font-size: 1.15em; }
+.v-pied { font-size: 13px; opacity: .45; min-height: 1em; }
+/* Le niveau ne se lit jamais par la couleur (daltonisme) : il est écrit dans .v-qui. */

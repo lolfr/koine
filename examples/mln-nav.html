@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- MLN — Rendu nav · v0.1.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLN · nav</title>
+<!--
+  GRAMMAIRE D'UNE SECTION (à folder dans mln-card.grammar.yaml si tu valides) :
+    id:     str       # "nav.infra"
+    label:  str       # "Infra"  (mot de l'utilisateur)
+    source: enum      # infra|self|ai|external|null   <- pilote la teinte de l'actif
+    link:   str       # "/infra"
+    count:  int?      # nb de nouveautés -> chiffre du badge
+    alert:  enum?     # severity max de la section : ok|warn|crit -> couleur du badge
+  Règle badge : couleur = alert (sinon teinte source/neutre) ; chiffre = count.
+                pas de count -> pas de badge.
+-->
+<style>
+  :root{
+    --n0:#fff; --n50:#f5f7f9; --n200:#d4dbe2; --n400:#9aa6b2; --n600:#5b6772;
+    --n900:#171b20; --n950:#0d0f12;
+    --cyan:#1fb6c4; --cyan-soft:#7fd9e2; --amber:#e0992a; --amber-soft:#f1c477;
+    --iris:#7c6cf0; --iris-soft:#b3a8f7; --slate:#5e7aa6; --slate-soft:#9db0cd;
+    --green:#2fae6a; --orange:#e07a28; --red:#e0473f;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  html[data-theme="light"]{
+    --bg-base:var(--n50); --tx-1:var(--n900); --tx-2:var(--n600); --tx-3:var(--n400);
+    --src-infra:var(--cyan); --src-self:var(--amber); --src-ai:var(--iris);
+    --src-external:var(--slate); --src-nav:var(--n600);
+    --nav-bg:rgba(255,255,255,.70); --glass-hi:rgba(255,255,255,.65);
+    --glass-shadow:0 6px 24px rgba(13,15,18,.12); --badge-fg:#fff;
+  }
+  html[data-theme="dark"]{
+    --bg-base:var(--n950); --tx-1:var(--n50); --tx-2:var(--n400); --tx-3:var(--n600);
+    --src-infra:var(--cyan-soft); --src-self:var(--amber-soft); --src-ai:var(--iris-soft);
+    --src-external:var(--slate-soft); --src-nav:var(--n400);
+    --nav-bg:rgba(20,24,28,.72); --glass-hi:rgba(255,255,255,.14);
+    --glass-shadow:0 8px 28px rgba(0,0,0,.40); --badge-fg:#0d0f12;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    background:var(--bg-base);color:var(--tx-1);min-height:100vh;padding:30px 22px 120px;
+    background-image:
+      radial-gradient(38vw 38vw at 15% 10%, color-mix(in srgb,var(--src-infra) 20%,transparent), transparent 70%),
+      radial-gradient(40vw 40vw at 85% 85%, color-mix(in srgb,var(--src-ai) 16%,transparent), transparent 72%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:4px}
+  h1{font-size:18px;font-weight:600;letter-spacing:-.01em}
+  h1 small{color:var(--tx-3);font-weight:400;margin-left:7px;font-size:13px}
+  .lead{color:var(--tx-2);font-size:13.5px;line-height:1.5;max-width:58ch;margin:8px 0 24px}
+  .toggle{font:inherit;font-size:12.5px;color:var(--tx-2);cursor:pointer;background:var(--nav-bg);
+    backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+    border:1px solid var(--glass-hi);border-radius:999px;padding:7px 13px}
+  .toggle:focus-visible{outline:2px solid var(--src-ai);outline-offset:2px}
+  .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx-3);margin:30px 0 14px}
+
+  /* ---- planche d'états : chaque onglet isolé sur sa "tuile" ---- */
+  .specimen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .spec{background:var(--nav-bg);backdrop-filter:blur(20px) saturate(150%);
+    -webkit-backdrop-filter:blur(20px) saturate(150%);border:1px solid var(--glass-hi);
+    border-radius:16px;padding:18px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .spec .cap{font-size:11px;color:var(--tx-3);text-align:center;line-height:1.4}
+
+  /* ============================================================
+     L'ONGLET — un seul composant, piloté par data-* .
+     Couleur d'actif = --src de la section (posé en inline style).
+     ============================================================ */
+  .tab{position:relative;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+    border:none;background:transparent;cursor:pointer;color:var(--tx-2);font:inherit;font-size:12.5px;
+    text-decoration:none;white-space:nowrap;transition:background .16s ease,color .16s ease}
+  .tab .ic{width:16px;height:16px;flex:none;color:currentColor}
+  .tab:hover{color:var(--tx-1)}
+  .tab[aria-current="page"]{
+    color:var(--src);background:color-mix(in srgb,var(--src) 15%,transparent);font-weight:600}
+  .tab:focus-visible{outline:2px solid var(--src,var(--src-ai));outline-offset:2px}
+
+  /* badge : pastille en coin haut-droit de l'icône */
+  .badge{position:absolute;top:2px;left:24px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;
+    font-size:9.5px;font-weight:700;line-height:15px;text-align:center;color:var(--badge-fg);
+    background:var(--src-nav);box-shadow:0 0 0 2px var(--nav-bg)}
+  .badge[data-alert="ok"]  {background:var(--green)}
+  .badge[data-alert="warn"]{background:var(--orange)}
+  .badge[data-alert="crit"]{background:var(--red);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 2px var(--nav-bg)}50%{box-shadow:0 0 0 2px var(--nav-bg),0 0 0 5px color-mix(in srgb,var(--red) 35%,transparent)}}
+  @media (prefers-reduced-motion:reduce){.badge[data-alert="crit"]{animation:none}.tab{transition:none}}
+
+  /* ---- barre live, flottante en bas ---- */
+  nav.bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;
+    border-radius:999px;background:var(--nav-bg);backdrop-filter:blur(28px) saturate(160%);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);border:1px solid var(--glass-hi);box-shadow:var(--glass-shadow);
+    max-width:calc(100vw - 28px);overflow-x:auto}
+  .hint{font-size:12px;color:var(--tx-3);text-align:center;margin-top:14px}
+</style>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>MLN <small>rendu nav · v0.1.0</small></h1>
+    <button class="toggle" id="theme">clair / sombre</button>
+  </header>
+  <p class="lead">
+    Un seul composant onglet, piloté par <code>data-*</code>. La teinte de l'onglet actif
+    vient de la source de sa section ; le badge réutilise les tokens de severity.
+  </p>
+
+  <div class="eyebrow">Les états</div>
+  <div class="specimen" id="specimen"></div>
+
+  <div class="eyebrow">Barre live — clique pour naviguer</div>
+  <p class="hint">L'actif change de teinte selon la section. Les badges sont figés ici pour l'exemple.</p>
+</div>
+
+<nav class="bar" id="bar" aria-label="Sections MLN"></nav>
+
+<script>
+const ICON = {
+  home:    '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>',
+  infra:   '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2"/></svg>',
+  self:    '<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5" fill="currentColor"/></svg>',
+  ai:      '<svg class="ic" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5 10 6l4.5 2L10 10 8 14.5 6 10 1.5 8 6 6z"/></svg>',
+  external:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3l6 6M9 4v5H4"/></svg>'
+};
+
+// sections = Accueil + les 4 sources. source=null -> teinte neutre.
+const SECTIONS = [
+  { id:'home',     label:'Accueil', icon:'home',     source:null },
+  { id:'infra',    label:'Infra',   icon:'infra',    source:'infra',    count:2, alert:'warn' },
+  { id:'self',     label:'Moi',     icon:'self',     source:'self',     count:3, alert:null  },
+  { id:'ai',       label:'Jarvis',  icon:'ai',       source:'ai',       count:1, alert:null  },
+  { id:'external', label:'Monde',   icon:'external', source:'external', count:1, alert:'crit' }
+];
+
+function srcVar(s){ return s ? `var(--src-${s})` : 'var(--src-nav)'; }
+
+// rendu d'un onglet. active = page courante.
+function tab(sec, active){
+  const badge = sec.count
+    ? `<span class="badge" ${sec.alert?`data-alert="${sec.alert}"`:''}
+             aria-label="${sec.count} nouveau${sec.count>1?'x':''}${sec.alert?', '+sec.alert:''}">${sec.count}</span>`
+    : '';
+  return `<a href="#${sec.id}" class="tab" data-id="${sec.id}"
+            style="--src:${srcVar(sec.source)}"
+            ${active?'aria-current="page"':''}>
+      ${ICON[sec.icon]}<span>${sec.label}</span>${badge}
+    </a>`;
+}
+
+/* ---- planche : on montre chaque état isolément ---- */
+const cases = [
+  { cap:'Inactif',                sec:{...SECTIONS[1], count:0, alert:null}, active:false },
+  { cap:'Actif (teinte source)',  sec:{...SECTIONS[1], count:0, alert:null}, active:true  },
+  { cap:'Badge · nouveautés',     sec:{...SECTIONS[2]},                      active:false }, // self, count 3, info
+  { cap:'Badge · warn',           sec:{...SECTIONS[1]},                      active:false }, // infra, warn
+  { cap:'Badge · crit (pulse)',   sec:{...SECTIONS[4]},                      active:false }, // external, crit
+  { cap:'Actif + badge crit',     sec:{...SECTIONS[4]},                      active:true  }
+];
+document.getElementById('specimen').innerHTML = cases.map(c=>
+  `<div class="spec">${tab(c.sec, c.active)}<span class="cap">${c.cap}</span></div>`
+).join('');
+
+/* ---- barre live ---- */
+const bar = document.getElementById('bar');
+let current = 'home';
+function paintBar(){
+  bar.innerHTML = SECTIONS.map(s=>tab(s, s.id===current)).join('');
+  bar.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', e=>{ e.preventDefault(); current = t.dataset.id; paintBar(); });
+  });
+}
+paintBar();
+
+const html = document.documentElement;
+html.dataset.theme='light';
+document.getElementById('theme').onclick=()=>{
+  html.dataset.theme = html.dataset.theme==='light'?'dark':'light';
+};
+</script>
+</body>
